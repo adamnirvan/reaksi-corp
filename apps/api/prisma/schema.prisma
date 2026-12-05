@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// =====================================
+// ENUMS
+// =====================================
+
+enum UserRole {
+  DIRECTOR
+  SUPERVISOR
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  SICK
+  LEAVE
+}
+
+enum ExpenseCategory {
+  MATERIAL
+  OPERATIONAL
+  TRANSPORTATION
+  CONSUMPTION
+  MAINTENANCE
+  OTHER
+}
+
+enum PayrollStatus {
+  UNPAID
+  PAID
+}
+
+enum ProjectPaymentType {
+  INITIAL
+  RETENTION
+}
+
+// =====================================
+// USER
+// =====================================
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      UserRole @default(SUPERVISOR)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  supervisedProjects Project[] @relation("ProjectSupervisor")
+
+  createdAttendances Attendance[] @relation("AttendanceCreator")
+  createdExpenses    Expense[]    @relation("ExpenseCreator")
+  createdPayrolls    Payroll[]    @relation("PayrollCreator")
+}
+
+// =====================================
+// WORKER
+// =====================================
+
+model Worker {
+  id               String   @id @default(uuid())
+  name             String
+  phone            String?
+  isActive         Boolean  @default(true)
+  defaultJobTitle  String?
+  defaultDailyWage Decimal  @default(0) @db.Decimal(15, 2)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  attendances    Attendance[]
+  payrollDetails PayrollDetail[]
+}
+
+// =====================================
+// PROJECT
+// =====================================
+
+model Project {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  startDate   DateTime @db.Date
+  endDate     DateTime @db.Date
+
+  contractValue    Decimal @db.Decimal(15, 2)
+  initialCapital   Decimal @db.Decimal(15, 2)
+  retentionRate    Decimal @default(10) @db.Decimal(5, 2)
+  warrantyDuration Int     @default(3)
+
+  supervisorId String
+  supervisor   User   @relation("ProjectSupervisor", fields: [supervisorId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  attendances Attendance[]
+  expenses    Expense[]
+  payrolls    Payroll[]
+  payments    ProjectPayment[]
+
+  @@index([supervisorId])
+}
+
+// =====================================
+// ATTENDANCE
+// =====================================
+
+model Attendance {
+  id             String           @id @default(uuid())
+  date           DateTime         @db.Date
+  status         AttendanceStatus @default(PRESENT)
+  jobTitle       String?
+  dailyWage      Decimal          @default(0) @db.Decimal(15, 2)
+  overtimeHours  Decimal          @default(0) @db.Decimal(5, 2)
+  overtimeAmount Decimal          @default(0) @db.Decimal(15, 2)
+
+  workerId String
+  worker   Worker @relation(fields: [workerId], references: [id])
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id])
+
+  payrollDetailId String?
+  payrollDetail   PayrollDetail? @relation(fields: [payrollDetailId], references: [id], onDelete: SetNull)
+
+  createdById String
+  createdBy   User   @relation("AttendanceCreator", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([workerId, projectId, date])
+  @@index([projectId, date])
+  @@index([payrollDetailId])
+}
+
+// =====================================
+// EXPENSE
+// =====================================
+
+model Expense {
+  id              String          @id @default(uuid())
+  date            DateTime        @db.Date
+  category        ExpenseCategory
+  description     String
+  amount          Decimal         @db.Decimal(15, 2)
+  referenceNumber String?
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id])
+
+  createdById String
+  createdBy   User   @relation("ExpenseCreator", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId, date])
+}
+
+// =====================================
+// PAYROLL
+// =====================================
+
+model Payroll {
+  id        String   @id @default(uuid())
+  startDate DateTime @db.Date
+  endDate   DateTime @db.Date
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id])
+
+  createdById String
+  createdBy   User   @relation("PayrollCreator", fields: [createdById], references: [id])
+
+  details   PayrollDetail[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@unique([projectId, startDate, endDate])
+  @@index([projectId, startDate])
+}
+
+// =====================================
+// PAYROLL DETAIL
+// =====================================
+
+model PayrollDetail {
+  id            String  @id @default(uuid())
+  totalWorkDays Int
+  totalWage     Decimal @db.Decimal(15, 2)
+  totalOvertime Decimal @db.Decimal(15, 2)
+  totalAmount   Decimal @db.Decimal(15, 2)
+
+  status PayrollStatus @default(UNPAID)
+  paidAt DateTime?
+  note   String?
+
+  payrollId String
+  payroll   Payroll @relation(fields: [payrollId], references: [id], onDelete: Restrict)
+
+  workerId String
+  worker   Worker @relation(fields: [workerId], references: [id])
+
+  attendances Attendance[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([payrollId, workerId])
+  @@index([workerId])
+}
+
+// =====================================
+// PROJECT PAYMENT
+// =====================================
+
+model ProjectPayment {
+  id          String             @id @default(uuid())
+  type        ProjectPaymentType
+  amount      Decimal            @db.Decimal(15, 2)
+  receivedAt  DateTime           @db.Date
+  description String?
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId, receivedAt])
+}

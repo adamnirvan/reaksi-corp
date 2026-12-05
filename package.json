@@ -1,0 +1,17 @@
+
+{
+  "name": "reaksi-corp",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@reaksi-corp/web",
+    "dev:api": "npm run start:dev --workspace=@reaksi-corp/api",
+    "build:web": "npm run build --workspace=@reaksi-corp/web",
+    "build:api": "npm run build --workspace=@reaksi-corp/api"
+  }
+}
