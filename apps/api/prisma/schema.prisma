@@ -237,5 +237,6 @@ model ProjectPayment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  @@unique([projectId, type])
   @@index([projectId, receivedAt])
 }

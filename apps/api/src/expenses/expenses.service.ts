@@ -1,0 +1,199 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+
+import { PrismaService } from '../prisma/prisma.service.js';
+
+import { CreateDailyExpenseDto } from './dto/create-daily-expense.dto.js';
+import { UpdateExpenseDto } from './dto/update-expense.dto.js';
+
+interface AuthUser {
+  sub: string;
+  role: string;
+}
+
+@Injectable()
+export class ExpensesService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  private async verifyProjectAccess(
+    projectId: string,
+    user: AuthUser,
+  ) {
+    const project = await this.prisma.project.findFirst({
+      where: {
+        id: projectId,
+        ...(user.role === 'DIRECTOR'
+          ? {}
+          : { supervisorId: user.sub }),
+      },
+      select: { id: true },
+    });
+
+    if (!project) {
+      throw new NotFoundException(
+        'Proyek tidak ditemukan atau tidak memiliki akses',
+      );
+    }
+
+    return project;
+  }
+
+  private validateAmount(amount: string) {
+    const value = Number(amount);
+
+    if (!Number.isFinite(value) || value <= 0) {
+      throw new BadRequestException(
+        'Nominal pengeluaran harus lebih besar dari nol',
+      );
+    }
+  }
+
+  async createDaily(
+    dto: CreateDailyExpenseDto,
+    user: AuthUser,
+  ) {
+    await this.verifyProjectAccess(dto.projectId, user);
+
+    dto.records.forEach((record) => {
+      this.validateAmount(record.amount);
+    });
+
+    const date = new Date(`${dto.date}T00:00:00.000Z`);
+
+    return this.prisma.$transaction(async (tx) => {
+      await tx.expense.createMany({
+        data: dto.records.map((record) => ({
+          date,
+          projectId: dto.projectId,
+          category: record.category,
+          description: record.description,
+          amount: record.amount,
+          createdById: user.sub,
+        })),
+      });
+
+      return tx.expense.findMany({
+        where: {
+          projectId: dto.projectId,
+          date,
+        },
+        orderBy: {
+          createdAt: 'asc',
+        },
+      });
+    });
+  }
+
+  async findAll(
+    user: AuthUser,
+    projectId?: string,
+    date?: string,
+  ) {
+    if (projectId) {
+      await this.verifyProjectAccess(projectId, user);
+    }
+
+    return this.prisma.expense.findMany({
+      where: {
+        ...(user.role === 'DIRECTOR'
+          ? {}
+          : { project: { supervisorId: user.sub } }),
+        ...(projectId ? { projectId } : {}),
+        ...(date
+          ? { date: new Date(`${date}T00:00:00.000Z`) }
+          : {}),
+      },
+      include: {
+        project: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+      orderBy: [
+        { date: 'desc' },
+        { createdAt: 'desc' },
+      ],
+    });
+  }
+
+  async findOne(id: string, user: AuthUser) {
+    const expense = await this.prisma.expense.findFirst({
+      where: {
+        id,
+        ...(user.role === 'DIRECTOR'
+          ? {}
+          : { project: { supervisorId: user.sub } }),
+      },
+      include: {
+        project: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    });
+
+    if (!expense) {
+      throw new NotFoundException(
+        'Data pengeluaran tidak ditemukan',
+      );
+    }
+
+    return expense;
+  }
+
+  async update(
+    id: string,
+    dto: UpdateExpenseDto,
+    user: AuthUser,
+  ) {
+    const expense = await this.prisma.expense.findFirst({
+      where: {
+        id,
+        ...(user.role === 'DIRECTOR'
+          ? {}
+          : { project: { supervisorId: user.sub } }),
+      },
+    });
+
+    if (!expense) {
+      throw new NotFoundException(
+        'Data pengeluaran tidak ditemukan',
+      );
+    }
+
+    if (dto.amount !== undefined) {
+      this.validateAmount(dto.amount);
+    }
+
+    return this.prisma.expense.update({
+      where: { id },
+      data: {
+        ...(dto.category !== undefined && {
+          category: dto.category,
+        }),
+        ...(dto.description !== undefined && {
+          description: dto.description,
+        }),
+        ...(dto.amount !== undefined && {
+          amount: dto.amount,
+        }),
+      },
+      include: {
+        project: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+    });
+  }
+}
