@@ -1,20 +1,26 @@
 Contoh AMAN
-Data: total periode 3100000, total periode lalu kosong, status AMAN, batas harian 2662963, tanpa peringatan.
-Ringkasan: Pengeluaran periode ini Rp3.100.000.
-Kondisi: Kondisi proyek aman.
-Batas aman: Batas aman harian Rp2.662.963.
-Saran: Terus pantau pengeluaran setiap hari.
+Data: period.total 3100000, previousPeriodTotal null, analysis.status AMAN, analysis.safeDailyLimit 2662963, analysis.warningCodes [].
+{
+  "periodSummary": "Pengeluaran periode ini Rp3.100.000.",
+  "currentCondition": "Kondisi proyek aman.",
+  "safeLimit": "Batas aman harian Rp2.662.963.",
+  "recommendations": ["Terus pantau pengeluaran setiap hari."]
+}
 
 Contoh WASPADA
-Data: total periode 15000000, total periode lalu 9000000, status WASPADA, batas harian 2550000, peringatan NEAR_BUDGET_LIMIT.
-Ringkasan: Pengeluaran periode ini Rp15.000.000. Pengeluaran naik dibanding periode sebelumnya.
-Kondisi: Proyeksi biaya mendekati modal awal.
-Batas aman: Batas aman harian Rp2.550.000.
-Saran: Tinjau biaya lembur sebelum menyetujui jadwal berikutnya.
+Data: period.total 15000000, previousPeriodTotal 9000000, analysis.status WASPADA, analysis.safeDailyLimit 2550000, analysis.warningCodes [NEAR_BUDGET_LIMIT].
+{
+  "periodSummary": "Pengeluaran periode ini Rp15.000.000. Pengeluaran naik dibanding periode sebelumnya.",
+  "currentCondition": "Proyek dalam kondisi waspada. Proyeksi biaya mendekati modal awal.",
+  "safeLimit": "Batas aman harian Rp2.550.000.",
+  "recommendations": ["Tinjau biaya lembur sebelum menyetujui jadwal berikutnya."]
+}
 
 Contoh BAHAYA
-Data: total periode 28000000, total periode lalu 12000000, status BAHAYA, batas harian 1750000, peringatan PROJECTED_OVERBUDGET dan DAILY_ABOVE_SAFE_LIMIT.
-Ringkasan: Pengeluaran periode ini Rp28.000.000. Pengeluaran naik dibanding periode sebelumnya.
-Kondisi: Proyeksi biaya melebihi modal awal. Biaya hari ini melebihi batas aman harian.
-Batas aman: Batas aman harian Rp1.750.000.
-Saran: Tunda belanja yang bisa ditunda. Dahulukan kebutuhan utama proyek.
+Data: period.total 28000000, previousPeriodTotal 12000000, analysis.status BAHAYA, analysis.safeDailyLimit 1750000, analysis.warningCodes [PROJECTED_OVERBUDGET, DAILY_ABOVE_SAFE_LIMIT].
+{
+  "periodSummary": "Pengeluaran periode ini Rp28.000.000. Pengeluaran naik dibanding periode sebelumnya.",
+  "currentCondition": "Proyek dalam kondisi bahaya. Proyeksi biaya melebihi modal awal. Biaya hari ini melebihi batas aman harian.",
+  "safeLimit": "Batas aman harian Rp1.750.000.",
+  "recommendations": ["Tunda belanja yang bisa ditunda.", "Dahulukan kebutuhan utama proyek."]
+}
