@@ -1,4 +1,5 @@
 import asyncio
+import json
 import math
 from collections.abc import Mapping
 from pathlib import Path
@@ -6,7 +7,7 @@ from string import Template
 from typing import TYPE_CHECKING, cast
 
 from google import genai
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 if TYPE_CHECKING:
     from google.genai.interactions import Model
@@ -18,6 +19,7 @@ from insight.schemas import (
     InsightRequest,
     InsightResponse,
     InsightSections,
+    PromptExample,
 )
 from insight.wording import WARNINGS
 
@@ -27,6 +29,11 @@ BUG_ERRORS = (
     LookupError,
 )
 PROMPT_DIR = Path(__file__).with_name("prompts")
+EXAMPLES = TypeAdapter(list[PromptExample]).validate_json(
+    (PROMPT_DIR / "examples.json").read_text(
+        encoding="utf-8"
+    )
+)
 SYSTEM_PROMPT = Template(
     (PROMPT_DIR / "template.txt").read_text(
         encoding="utf-8"
@@ -36,8 +43,11 @@ SYSTEM_PROMPT = Template(
         f"- {code}: {text}"
         for code, text in WARNINGS.items()
     ),
-    examples=(PROMPT_DIR / "examples.txt").read_text(
-        encoding="utf-8"
+    examples="\n\n".join(
+        f"Contoh {example.status}\n"
+        f"Data: {json.dumps(example.data)}\n"
+        f"{example.output.model_dump_json(indent=2)}"
+        for example in EXAMPLES
     ),
 )
 

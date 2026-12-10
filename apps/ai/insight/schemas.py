@@ -148,6 +148,12 @@ class InsightSections(ContractModel):
         )
 
 
+class PromptExample(ContractModel):
+    status: Status
+    data: dict[str, object]
+    output: InsightSections
+
+
 class InsightResponse(ContractModel):
     source: Literal["LLM", "FALLBACK"]
     sections: InsightSections
