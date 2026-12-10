@@ -48,6 +48,7 @@ A running service should answers `{"status":"ok"}`.
 | ------------------- | ------------------------------------------------- |
 | `GET /health`       | Returns `{"status":"ok"}` when service is ready.  |
 | `POST /v1/insights` | Writes a spending summary for one project period. |
+| `GET /docs`         | Shows interactive API docs (Scalar).              |
 
 ### Request
 

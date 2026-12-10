@@ -5,7 +5,12 @@ from fastapi.exception_handlers import (
     http_exception_handler,
 )
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import (
+    HTMLResponse,
+    JSONResponse,
+    Response,
+)
+from scalar_fastapi import get_scalar_api_reference
 from starlette.exceptions import (
     HTTPException as StarletteHTTPException,
 )
@@ -14,7 +19,11 @@ from common import ApiError, ContractModel, ErrorResponse
 from insight.body_limit import RequestBodyLimit
 from insight.router import router as insight_router
 
-app = FastAPI(title="Artificial Intelligence Services")
+app = FastAPI(
+    title="Artificial Intelligence Services",
+    docs_url=None,
+    redoc_url=None,
+)
 app.add_middleware(RequestBodyLimit)
 app.include_router(insight_router)
 
@@ -72,3 +81,11 @@ async def unreadable_body(
 @app.get("/health")
 async def health() -> HealthResponse:
     return HealthResponse(status="ok")
+
+
+@app.get("/docs", include_in_schema=False)
+async def docs() -> HTMLResponse:
+    return get_scalar_api_reference(
+        openapi_url=app.openapi_url,
+        title=app.title,
+    )
