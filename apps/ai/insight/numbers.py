@@ -10,7 +10,7 @@ _NUMBER = re.compile(
     rf"(?P<unit>%|(?:{_WORD_UNITS})\b))?",
     re.IGNORECASE,
 )
-_INDONESIAN_AMOUNT = re.compile(
+_IDR_AMOUNT = re.compile(
     r"(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?"
 )
 _UNSUPPORTED_NOTATION = re.compile(
@@ -64,7 +64,7 @@ def numbers_match(
     allowed = payload_numbers(payload)
     for match in _NUMBER.finditer(quantities):
         amount = match["amount"]
-        if not _INDONESIAN_AMOUNT.fullmatch(amount):
+        if not _IDR_AMOUNT.fullmatch(amount):
             return False
         sign = (
             "-" if match["sign"] in ("-", "\u2212") else ""
