@@ -10,6 +10,41 @@ from tests.conftest import payload_for
 client = TestClient(app)
 
 
+TREND_BASE = "Pengeluaran periode ini Rp3.100.000."
+
+
+@pytest.mark.parametrize(
+    ("previous", "expected"),
+    [
+        (None, TREND_BASE),
+        (
+            1_000_000,
+            f"{TREND_BASE} Pengeluaran naik dibanding"
+            " periode sebelumnya.",
+        ),
+        (
+            9_000_000,
+            f"{TREND_BASE} Pengeluaran turun dibanding"
+            " periode sebelumnya.",
+        ),
+        (
+            3_100_000,
+            f"{TREND_BASE} Pengeluaran sama dengan"
+            " periode sebelumnya.",
+        ),
+    ],
+)
+def test_fallback_trend_wording(
+    previous: int | None, expected: str
+):
+    payload = payload_for("AMAN")
+    payload["previousPeriodTotal"] = previous
+    response = client.post("/v1/insights", json=payload)
+    assert response.status_code == 200
+    sections = response.json()["sections"]
+    assert sections["periodSummary"] == expected
+
+
 def test_health():
     response = client.get("/health")
     assert response.status_code == 200
