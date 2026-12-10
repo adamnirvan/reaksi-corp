@@ -2,6 +2,8 @@ import re
 from collections.abc import Mapping
 from decimal import Decimal
 
+from insight.schemas import InsightSections
+
 _WORD_UNITS = r"persen|ribu|jt|juta|miliar|triliun"
 _NUMBER = re.compile(
     r"(?P<sign>(?<!\d)[+\-\u2212])?(?:Rp[ \t]*)?"
@@ -39,29 +41,89 @@ _UNIT_EXPONENTS: dict[str, int] = {
     "miliar": 9,
     "triliun": 12,
 }
+SECTION_FIELDS: dict[str, tuple[str, ...]] = {
+    "periodSummary": (
+        "period.total",
+        "period.wage",
+        "period.overtime",
+        "period.material",
+        "period.dailyAverage",
+        "previousPeriodTotal",
+        "dayIndex",
+        "totalDays",
+    ),
+    "currentCondition": (
+        "analysis.ratio",
+        "initialCapital",
+        "spentToDate",
+        "remainingCash",
+        "dayIndex",
+        "totalDays",
+    ),
+    "safeLimit": ("analysis.safeDailyLimit",),
+    "recommendations": (
+        "analysis.safeDailyLimit",
+        "period.wage",
+        "period.overtime",
+        "period.material",
+        "remainingCash",
+    ),
+}
+
+
+def field_numbers(
+    data: Mapping[str, object], prefix: str = ""
+) -> dict[str, Decimal]:
+    amounts: dict[str, Decimal] = {}
+    for key, value in data.items():
+        path = f"{prefix}{key}"
+        if isinstance(value, dict):
+            amounts.update(field_numbers(value, f"{path}."))
+        elif type(value) in (int, float):
+            amounts[path] = Decimal(str(value))
+    return amounts
 
 
 def payload_numbers(
     data: Mapping[str, object],
 ) -> set[Decimal]:
-    amounts: set[Decimal] = set()
-    for value in data.values():
-        if isinstance(value, dict):
-            amounts.update(payload_numbers(value))
-        elif type(value) in (int, float):
-            amounts.add(Decimal(str(value)))
-    return amounts
+    return set(field_numbers(data).values())
 
 
 def numbers_match(
     text: str, payload: Mapping[str, object]
 ) -> bool:
+    return _text_matches(text, payload_numbers(payload))
+
+
+def sections_match(
+    sections: InsightSections, payload: Mapping[str, object]
+) -> bool:
+    values = field_numbers(payload)
+    for name, content in sections.model_dump().items():
+        allowed = {
+            values[path]
+            for path in SECTION_FIELDS[name]
+            if path in values
+        }
+        texts = (
+            [content]
+            if isinstance(content, str)
+            else content
+        )
+        if not all(
+            _text_matches(text, allowed) for text in texts
+        ):
+            return False
+    return True
+
+
+def _text_matches(text: str, allowed: set[Decimal]) -> bool:
     if _UNSUPPORTED_NOTATION.search(text):
         return False
     quantities = _NON_QUANTITY.sub("\n", text)
     if _SPELLED_NUMBER.search(quantities):
         return False
-    allowed = payload_numbers(payload)
     for match in _NUMBER.finditer(quantities):
         amount = match["amount"]
         if not _IDR_AMOUNT.fullmatch(amount):

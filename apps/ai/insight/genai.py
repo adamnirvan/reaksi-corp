@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 
 from insight import config
 from insight.errors import GenaiError
-from insight.numbers import numbers_match
+from insight.numbers import sections_match
 from insight.schemas import (
     InsightRequest,
     InsightResponse,
@@ -137,15 +137,14 @@ async def _ask_model(
         raise GenaiError(
             f"Failed to parse answer: {error_label(error)}"
         ) from error
-    text = sections.display_text()
-    if not numbers_match(text, data):
+    if not sections_match(sections, data):
         raise GenaiError(
             "Answer numbers do not match the request"
         )
     return InsightResponse(
         source="LLM",
         sections=sections,
-        text=text,
+        text=sections.display_text(),
         model=model,
     )
 
