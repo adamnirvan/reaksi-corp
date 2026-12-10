@@ -26,7 +26,7 @@ async def insights(
         return await ask_genai(payload)
     except GenaiError as error:
         logger.warning(
-            "Gemini insight unavailable: %s",
+            "Failed to get a Gemini insight: %s",
             error,
             exc_info=error if error.unexpected else None,
         )
