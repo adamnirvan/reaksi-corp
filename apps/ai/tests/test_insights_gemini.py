@@ -1,0 +1,132 @@
+import json
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from insight import gemini
+from insight.schemas import InsightSections
+from main import app
+from tests.conftest import CASES, Install, payload_for
+
+client = TestClient(app)
+
+
+def test_valid_llm_answer_passes(
+    fake_gemini: Install, llm_answer: dict[str, Any]
+):
+    calls = fake_gemini(answer=llm_answer)
+    payload = payload_for("BAHAYA")
+    response = client.post("/v1/insights", json=payload)
+    assert response.status_code == 200
+    assert response.json() == {
+        "source": "LLM",
+        "sections": llm_answer,
+        "text": InsightSections.model_validate(
+            llm_answer
+        ).display_text(),
+        "model": "fake-model",
+    }
+    [(options, request)] = calls
+    assert options["api_key"] == "fake-key"
+    assert options["http_options"].timeout == 10_000
+    assert (
+        options["http_options"].retry_options.attempts == 1
+    )
+    assert request["model"] == "fake-model"
+    assert json.loads(request["contents"]) == payload
+    assert (
+        request["config"].response_mime_type
+        == "application/json"
+    )
+    assert (
+        request["config"].response_json_schema
+        == InsightSections.model_json_schema()
+    )
+    for status in CASES:
+        assert (
+            f"Contoh {status}"
+            in request["config"].system_instruction
+        )
+
+
+def test_wrong_number_in_recommendation_falls_back(
+    fake_gemini: Install,
+    llm_answer: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
+):
+    llm_answer["recommendations"].append(
+        "Batasi pembelian bahan hingga Rp1.750.001."
+    )
+    fake_gemini(answer=llm_answer)
+    response = client.post(
+        "/v1/insights", json=payload_for("BAHAYA")
+    )
+    assert response.status_code == 200
+    assert response.json()["source"] == "FALLBACK"
+    assert "number mismatch" in caplog.text
+
+
+def test_timeout_falls_back(
+    fake_gemini: Install,
+    llm_answer: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+):
+    assert gemini.LLM_TIMEOUT == 10
+    monkeypatch.setattr(gemini, "LLM_TIMEOUT", 0.05)
+    calls = fake_gemini(answer=llm_answer, delay=1)
+    response = client.post(
+        "/v1/insights", json=payload_for("BAHAYA")
+    )
+    assert len(calls) == 1
+    assert response.status_code == 200
+    assert response.json()["source"] == "FALLBACK"
+    assert "failed: TimeoutError" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "missing", ["GEMINI_API_KEY", "GEMINI_MODEL"]
+)
+def test_missing_configuration_falls_back(
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    missing: str,
+):
+    present = {"GEMINI_MODEL", "GEMINI_API_KEY"} - {missing}
+    monkeypatch.setenv(present.pop(), "test-value")
+    response = client.post(
+        "/v1/insights", json=payload_for("BAHAYA")
+    )
+    assert response.status_code == 200
+    assert response.json()["source"] == "FALLBACK"
+    assert f"missing settings: {missing}" in caplog.text
+    assert "test-value" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("answer", "failure"),
+    [
+        (None, None),
+        ({"periodSummary": "Ringkasan"}, None),
+        (
+            {
+                "periodSummary": " ",
+                "currentCondition": "Aman",
+                "safeLimit": "Aman",
+                "recommendations": ["Pantau belanja."],
+            },
+            None,
+        ),
+        (None, RuntimeError()),
+    ],
+)
+def test_schema_or_sdk_failure_falls_back(
+    fake_gemini: Install, answer: object, failure: Exception
+):
+    fake_gemini(answer=answer, failure=failure)
+    response = client.post(
+        "/v1/insights", json=payload_for("AMAN")
+    )
+    assert response.status_code == 200
+    assert response.json()["source"] == "FALLBACK"
