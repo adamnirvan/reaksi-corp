@@ -5,13 +5,19 @@ from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Protocol
 
+import httpx2
 import pytest
+from fastapi.testclient import TestClient
+from google.genai import _interactions
 
 from insight import genai
+from main import app
 
 type Case = tuple[
     int, int, int, int | None, float, int, list[str]
 ]
+
+_client = TestClient(app)
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +108,29 @@ def payload_for(status: str) -> dict[str, Any]:
             "modelScore": None,
         },
     }
+
+
+def api_error(status_code: int) -> _interactions.APIError:
+    response = httpx2.Response(
+        status_code,
+        request=httpx2.Request(
+            "POST", "https://example.com"
+        ),
+    )
+    return _interactions.APIError.generate(
+        status_code=status_code,
+        body={},
+        message=None,
+        response=response,
+    )
+
+
+def post_insights() -> dict[str, Any]:
+    response = _client.post(
+        "/v1/insights", json=payload_for("BAHAYA")
+    )
+    assert response.status_code == 200
+    return response.json()
 
 
 @pytest.fixture(autouse=True)
