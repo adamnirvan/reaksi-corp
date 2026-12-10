@@ -144,3 +144,10 @@ def test_system_prompt_includes_all_warnings():
         assert (
             f"- {code}: {sentence}" in gemini.SYSTEM_PROMPT
         )
+
+
+def test_settings_repr_hides_api_key():
+    settings = gemini.GeminiSettings(
+        api_key="secret-value", model="fake-model"
+    )
+    assert "secret-value" not in repr(settings)

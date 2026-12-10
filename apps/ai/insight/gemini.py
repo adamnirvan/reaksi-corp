@@ -1,6 +1,6 @@
 import asyncio
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from string import Template
 from typing import Self
@@ -41,7 +41,7 @@ class InsightUnavailable(Exception):
 
 @dataclass(frozen=True, slots=True)
 class GeminiSettings:
-    api_key: str
+    api_key: str = field(repr=False)
     model: str
 
     @classmethod
