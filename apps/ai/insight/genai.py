@@ -27,7 +27,6 @@ BUG_ERRORS = (
     LookupError,
 )
 PROMPT_DIR = Path(__file__).with_name("prompts")
-RESPONSE_SCHEMA = InsightSections.model_json_schema()
 SYSTEM_PROMPT = Template(
     (PROMPT_DIR / "template.txt").read_text(
         encoding="utf-8"
@@ -63,6 +62,7 @@ async def _call_api(
     body: str,
     deadline: float,
 ) -> str:
+    schema = InsightSections.model_json_schema()
     try:
         async with asyncio.timeout_at(deadline):
             with genai.Client(
@@ -83,7 +83,7 @@ async def _call_api(
                                 "mime_type": (
                                     "application/json"
                                 ),
-                                "schema": RESPONSE_SCHEMA,
+                                "schema": schema,
                             },
                             generation_config={
                                 "max_output_tokens": (

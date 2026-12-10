@@ -43,7 +43,7 @@ def test_insights_valid_llm_answer(
     assert request["response_format"] == {
         "type": "text",
         "mime_type": "application/json",
-        "schema": genai.RESPONSE_SCHEMA,
+        "schema": InsightSections.model_json_schema(),
     }
     for status in CASES:
         assert (
@@ -67,7 +67,8 @@ def test_insights_response_format_schema(
         response_format["mime_type"] == "application/json"
     )
     assert (
-        response_format["schema"] == genai.RESPONSE_SCHEMA
+        response_format["schema"]
+        == InsightSections.model_json_schema()
     )
 
 
