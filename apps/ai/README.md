@@ -5,31 +5,30 @@
 
 ## Struktur
 
-- `insight/`: AI Insight (Tri).
-- `predict/`: tempat kosong untuk layanan model skor risiko (Mahdi). `POST /v1/predict`
-  dari kontrak bagian 3 belum ada.
-- `common.py`: tipe dan format error bersama.
+- `insight/` berisi AI Insight, yang ditangani Tri. Teks prompt ada di `insight/prompts`, di file `template.txt` dan `examples.json`.
+- `predict/` masih kosong. Direktori ini disiapkan untuk layanan model skor risiko yang ditangani Mahdi. `POST /v1/predict` di bagian 3 kontrak API belum tersedia.
+- `common.py` berisi tipe data dan format error yang dipakai bersama.
 
 ## Menjalankan layanan
 
-Gunakan uv dan Python 3.13 atau lebih baru. Dari direktori proyek, jalankan:
+Siapkan uv dan Python 3.13 atau versi yang lebih baru. Jalankan perintah berikut dari direktori proyek.
 
 ```sh
 uv sync
 uv run uvicorn main:app
 ```
 
-Untuk memakai Gemini, salin `.env.example` ke `.env`. Atur `GEMINI_API_KEY`
-dengan kunci API Anda dan `GEMINI_MODELS` dengan nama model Gemini yang mendukung
-keluaran terstruktur, dipisahkan koma dan diurutkan dari yang paling diutamakan
-(spasi dan entri kosong diabaikan, nama ganda hanya dipakai sekali). Jalankan
-layanan dengan berkas tersebut:
+Untuk memakai Gemini, salin `.env.example` ke `.env`. Isi `GEMINI_API_KEY` dengan API key kamu.
+Isi `GEMINI_MODELS` dengan nama model Gemini yang mendukung output terstruktur. Pisahkan nama dengan koma dan taruh model yang paling diutamakan di awal.
+Spasi dan entri kosong diabaikan. Nama yang muncul berulang hanya dipakai sekali.
+
+Jalankan layanan dengan file `.env`.
 
 ```sh
 uv run --env-file .env uvicorn main:app
 ```
 
-Anda juga bisa menetapkan variabel-variabel tersebut langsung di lingkungan proses.
+Kedua variabel juga bisa disetel langsung di environment proses.
 
 ## Contoh permintaan
 
@@ -64,37 +63,42 @@ curl http://127.0.0.1:8000/v1/insights \
   }'
 ```
 
-Kirim `null` untuk `previousPeriodTotal`, `analysis.safeDailyLimit`, atau
-`analysis.modelScore` jika nilainya tidak tersedia. Kirim data proyek saja,
-tanpa nama pekerja atau data pribadi.
+Kirim `null` jika nilai `previousPeriodTotal`, `analysis.safeDailyLimit`, atau `analysis.modelScore` belum tersedia. Kirim data proyek saja. Jangan sertakan nama pekerja atau data pribadi.
 
-## Ringkasan cadangan
+## Respons dan ringkasan cadangan
 
-Setiap permintaan yang valid menerima HTTP 200 dengan `sections` dan `text`.
-Jawaban Gemini yang lolos pemeriksaan memakai `source: "LLM"` dan mencantumkan
-nama model di `model`. Layanan mencocokkan setiap angka yang ditulis dengan
-digit di jawaban dengan nilai dalam permintaan. Misalnya, `Rp1.750.000` dan
-`1,75 juta` sama dengan `1750000`, sedangkan `87%` sama dengan `0.87`.
+Setiap permintaan yang valid mendapat respons HTTP 200 dengan `sections` dan `text`. Jika jawaban Gemini lolos pemeriksaan, respons berisi `source: "LLM"` dan nama model yang menjawab di `model`.
 
-Layanan memakai ringkasan cadangan jika kunci atau nama model kosong, Gemini
-gagal, langkah Gemini mencapai batas 10 detik, jawaban tidak sesuai skema,
-atau pemeriksaan angka gagal. Ringkasan ini memakai status dan kode peringatan
-dari permintaan. Nilai `source` adalah `"FALLBACK"` dan `model` adalah `null`.
+Layanan mencocokkan setiap bilangan yang ditulis dengan angka dalam jawaban dengan nilai di permintaan. `Rp1.750.000` dan `1,75 juta` sama-sama bernilai `1750000`. `87%` bernilai `0.87`. Bilangan yang ditulis dengan kata-kata, notasi ilmiah, dan pecahan seperti `3/4` gagal dalam pemeriksaan.
 
-Layanan mencoba model dalam `GEMINI_MODELS` sesuai urutan dalam satu batas 10
-detik. Model berikutnya dicoba hanya jika model sebelumnya gagal dengan status
-API 404, 429, 500, 502, 503, atau 529 dan sisa waktu minimal 3 detik. Rantai
-berhenti setelah timeout, status 504, status Gemini selain selesai, jawaban
-tidak sesuai skema, atau pemeriksaan angka gagal. Kolom `model` berisi model
-yang menjawab.
+Layanan membuat ringkasan cadangan berdasarkan aturan, memakai status dan kode peringatan dari permintaan. Respons ini berisi `source: "FALLBACK"` dan `model: null`. Ringkasan cadangan dipakai jika salah satu kondisi berikut terjadi.
 
-Permintaan yang tidak valid menerima HTTP 422 dengan `error.code` bernilai
-`"INVALID_INPUT"`. `error.field` menunjuk kolom pertama yang bermasalah.
+- API key atau daftar nama model kosong.
+- Gemini gagal.
+- Proses Gemini mencapai batas waktu 10 detik.
+- Jawaban tidak sesuai skema.
+- Pemeriksaan angka gagal.
+
+## Urutan model
+
+Layanan mencoba model sesuai urutan di `GEMINI_MODELS`. Semua percobaan berbagi satu batas waktu 10 detik.
+
+Layanan hanya mencoba model berikutnya jika percobaan sebelumnya gagal dengan status API 404, 429, 500, 502, 503, atau 529 dan waktu yang tersisa minimal 3 detik.
+
+Layanan berhenti mencoba jika percobaan kehabisan waktu, API mengembalikan status 504, status interaksi Gemini selain `completed`, jawaban tidak sesuai skema, atau pemeriksaan angka gagal. Kolom `model` berisi nama model yang menjawab.
+
+## Error
+
+Semua error memakai format `{"error": {"code": ..., "message": ..., "field": ...}}`. Pesan error ditulis dalam bahasa Inggris.
+
+- HTTP 422 dengan `error.code` bernilai `"INVALID_INPUT"` berarti permintaan tidak valid. `error.field` menunjukkan kolom pertama yang bermasalah.
+- HTTP 400 berarti isi permintaan tidak bisa dibaca.
+- HTTP 413 berarti ukuran isi permintaan melebihi 16 KiB.
 
 ## Pemeriksaan lokal
 
 ```sh
-uv run pytest
 uv run ruff check
 uv run ruff format --check
+uv run pyrefly check
 ```
