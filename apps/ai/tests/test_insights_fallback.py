@@ -72,7 +72,7 @@ def test_fallback_model_succeeds_after_503(
     first_http = calls[0][0]["http_options"]
     second_http = calls[1][0]["http_options"]
     assert first_http.timeout == 10_000
-    assert 0 < second_http.timeout < 10_000
+    assert second_http.timeout == 10_000
     assert first_http.retry_options.attempts == 1
     assert second_http.retry_options.attempts == 1
 
@@ -324,9 +324,6 @@ def test_shared_deadline_caps_fallback_attempt(
         "/v1/insights", json=payload_for("BAHAYA")
     )
     assert len(calls) == 2
-    assert calls[1][0]["http_options"].timeout < int(
-        gemini.LLM_TIMEOUT * 1000
-    )
     assert response.status_code == 200
     assert response.json()["source"] == "FALLBACK"
     assert (
@@ -371,3 +368,18 @@ def test_request_text_sets_retryable_flag(
     ) as exc_info:
         asyncio.run(call())
     assert exc_info.value.retryable is expected_retryable
+
+
+@pytest.mark.parametrize(
+    ("seconds", "expected"),
+    [
+        (0.001, 10_000),
+        (7.123, 10_000),
+        (10.0, 10_000),
+        (12.5, 12_500),
+    ],
+)
+def test_http_deadline_never_below_server_minimum(
+    seconds: float, expected: int
+):
+    assert gemini._timeout_ms(seconds) == expected

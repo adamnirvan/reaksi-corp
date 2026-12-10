@@ -20,6 +20,7 @@ from insight.schemas import (
 from insight.wording import WARNINGS
 
 LLM_TIMEOUT = 10.0
+MIN_SERVER_DEADLINE_MS = 10_000
 FALLBACK_MIN_REMAINING_SECONDS = 3.0
 FALLBACK_STATUS_CODES = frozenset({404, 429, 500, 502, 503})
 PROMPT_DIR = Path(__file__).with_name("prompts")
@@ -93,7 +94,7 @@ def failure_reason(error: Exception) -> str:
 
 
 def _timeout_ms(seconds: float) -> int:
-    return max(1, int(seconds * 1000))
+    return max(MIN_SERVER_DEADLINE_MS, int(seconds * 1000))
 
 
 async def _request_text(
