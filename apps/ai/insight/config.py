@@ -44,6 +44,6 @@ class GenaiSettings:
         ]
         if missing:
             raise GenaiError(
-                f"missing settings: {', '.join(missing)}"
+                f"Missing settings: {', '.join(missing)}"
             )
         return cls(api_key=api_key, models=models)

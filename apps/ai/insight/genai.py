@@ -105,7 +105,7 @@ async def _call_api(
                     )
     except Exception as error:
         raise GenaiError(
-            f"failed: {error_label(error)}",
+            f"Failed to call model: {error_label(error)}",
             retryable=(
                 status_code(error)
                 in config.FALLBACK_STATUS_CODES
@@ -113,7 +113,9 @@ async def _call_api(
             unexpected=isinstance(error, BUG_ERRORS),
         ) from error
     if interaction.status != "completed":
-        raise GenaiError(f"status: {interaction.status}")
+        raise GenaiError(
+            f"Interaction status: {interaction.status}"
+        )
     return interaction.output_text or ""
 
 
@@ -133,11 +135,13 @@ async def _ask_model(
         )
     except ValidationError as error:
         raise GenaiError(
-            f"failed: {error_label(error)}"
+            f"Failed to parse answer: {error_label(error)}"
         ) from error
     text = sections.display_text()
     if not numbers_match(text, data):
-        raise GenaiError("number mismatch")
+        raise GenaiError(
+            "Answer numbers do not match the request"
+        )
     return InsightResponse(
         source="LLM",
         sections=sections,
@@ -188,11 +192,11 @@ async def ask_genai(
         if skipped is not None:
             break
     parts = [
-        f"fallback {error}" if index else str(error)
+        f"Fallback: {error}" if index else str(error)
         for index, error in enumerate(errors)
     ]
     if skipped is not None:
-        parts.append(f"fallback skipped: {skipped}")
+        parts.append(f"Fallback skipped: {skipped}")
     raise GenaiError(
         "; ".join(parts), unexpected=errors[-1].unexpected
     ) from errors[-1]
