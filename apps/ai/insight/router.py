@@ -1,10 +1,16 @@
+import logging
+
 from fastapi import APIRouter
 
 from common import ErrorResponse
 from insight.fallback import fallback_sections
-from insight.gemini import gemini_insight
+from insight.gemini import (
+    InsightUnavailable,
+    gemini_insight,
+)
 from insight.schemas import InsightRequest, InsightResponse
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -19,9 +25,12 @@ router = APIRouter()
 async def insights(
     payload: InsightRequest,
 ) -> InsightResponse:
-    result = await gemini_insight(payload)
-    if result is not None:
-        return result
+    try:
+        return await gemini_insight(payload)
+    except InsightUnavailable as error:
+        logger.warning(
+            "Gemini insight unavailable: %s", error
+        )
 
     sections = fallback_sections(payload)
     return InsightResponse(
