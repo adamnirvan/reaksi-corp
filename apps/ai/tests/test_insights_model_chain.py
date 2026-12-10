@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from google.genai import _interactions
 
-from insight import genai
+from insight import config, genai
 from main import app
 from tests.conftest import (
     FakeOutcome,
@@ -59,7 +59,7 @@ def test_from_env_model_names(
 ):
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
     monkeypatch.setenv("GEMINI_MODELS", raw)
-    settings = genai.GenaiSettings.from_env()
+    settings = config.GenaiSettings.from_env()
     assert settings.models == expected
 
 
@@ -71,18 +71,18 @@ def test_from_env_missing_models(
     if raw is not None:
         monkeypatch.setenv("GEMINI_MODELS", raw)
     with pytest.raises(
-        genai.GenaiError,
+        config.GenaiError,
         match=r"missing settings: GEMINI_MODELS$",
     ):
-        genai.GenaiSettings.from_env()
+        config.GenaiSettings.from_env()
 
 
 def test_from_env_missing_key_and_models():
     with pytest.raises(
-        genai.GenaiError,
+        config.GenaiError,
         match="GEMINI_API_KEY, GEMINI_MODELS",
     ):
-        genai.GenaiSettings.from_env()
+        config.GenaiSettings.from_env()
 
 
 def test_insights_first_model_succeeds(
@@ -121,9 +121,9 @@ def test_insights_third_model_succeeds(
     ]
     assert called_models == list(_MODEL_CHAIN)
     for options, request in calls:
-        http = options["http_options"]
-        assert http.timeout == 10_000
-        assert http.retry_options.attempts == 1
+        http_options = options["http_options"]
+        assert http_options.timeout == 10_000
+        assert http_options.retry_options.attempts == 1
         assert request["store"] is False
 
 
@@ -202,7 +202,7 @@ def test_insights_model_chain_timeout(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    monkeypatch.setattr(genai, "LLM_TIMEOUT_SECONDS", 0.2)
+    monkeypatch.setattr(config, "LLM_TIMEOUT_SECONDS", 0.2)
     calls = fake_genai(
         models=_MODEL_CHAIN,
         by_model={
@@ -224,10 +224,10 @@ def test_insights_low_remaining_time(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    assert genai.FALLBACK_MIN_REMAINING_SECONDS == 3.0
-    monkeypatch.setattr(genai, "LLM_TIMEOUT_SECONDS", 0.6)
+    assert config.FALLBACK_MIN_REMAINING_SECONDS == 3.0
+    monkeypatch.setattr(config, "LLM_TIMEOUT_SECONDS", 0.6)
     monkeypatch.setattr(
-        genai, "FALLBACK_MIN_REMAINING_SECONDS", 0.5
+        config, "FALLBACK_MIN_REMAINING_SECONDS", 0.5
     )
     calls = fake_genai(
         models=_MODEL_CHAIN,
@@ -251,9 +251,9 @@ def test_insights_shared_deadline(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    monkeypatch.setattr(genai, "LLM_TIMEOUT_SECONDS", 0.6)
+    monkeypatch.setattr(config, "LLM_TIMEOUT_SECONDS", 0.6)
     monkeypatch.setattr(
-        genai, "FALLBACK_MIN_REMAINING_SECONDS", 0.1
+        config, "FALLBACK_MIN_REMAINING_SECONDS", 0.1
     )
     calls = fake_genai(
         models=_MODEL_CHAIN[:2],
@@ -403,7 +403,7 @@ def test_call_api_sets_retryable_flag(
     failure: Exception,
     expected_retryable: bool,
 ):
-    assert not genai.GenaiError("default").retryable
+    assert not config.GenaiError("default").retryable
     fake_genai(failure=failure)
 
     async def call() -> str:
@@ -412,7 +412,7 @@ def test_call_api_sets_retryable_flag(
             "fake-key", "fake-model", "{}", deadline
         )
 
-    with pytest.raises(genai.GenaiError) as exc_info:
+    with pytest.raises(config.GenaiError) as exc_info:
         asyncio.run(call())
     assert exc_info.value.retryable is expected_retryable
 
@@ -439,6 +439,6 @@ def test_status_code_reads_integers_only(
 
 
 def test_http_options_server_deadline():
-    assert genai.HTTP_OPTIONS.timeout == 10_000
-    assert genai.HTTP_OPTIONS.retry_options is not None
-    assert genai.HTTP_OPTIONS.retry_options.attempts == 1
+    assert config.HTTP_OPTIONS.timeout == 10_000
+    assert config.HTTP_OPTIONS.retry_options is not None
+    assert config.HTTP_OPTIONS.retry_options.attempts == 1

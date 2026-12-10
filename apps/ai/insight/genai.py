@@ -1,19 +1,17 @@
 import asyncio
 import math
-import os
 from collections.abc import Mapping
-from dataclasses import dataclass, field
 from pathlib import Path
 from string import Template
-from typing import TYPE_CHECKING, Self, cast
+from typing import TYPE_CHECKING, cast
 
 from google import genai
-from google.genai import types
 from pydantic import ValidationError
 
 if TYPE_CHECKING:
     from google.genai.interactions import Model
 
+from insight import config
 from insight.numbers import numbers_match
 from insight.schemas import (
     InsightRequest,
@@ -22,23 +20,12 @@ from insight.schemas import (
 )
 from insight.wording import WARNINGS
 
-LLM_TIMEOUT_SECONDS = 10.0
-MIN_SERVER_DEADLINE_MS = 10_000
-FALLBACK_MIN_REMAINING_SECONDS = 3.0
-MAX_OUTPUT_TOKENS = 2048
-FALLBACK_STATUS_CODES = frozenset(
-    {404, 429, 500, 502, 503, 529}
-)
 BUG_ERRORS = (
     TypeError,
     AttributeError,
     LookupError,
 )
 PROMPT_DIR = Path(__file__).with_name("prompts")
-HTTP_OPTIONS = types.HttpOptions(
-    timeout=MIN_SERVER_DEADLINE_MS,
-    retry_options=types.HttpRetryOptions(attempts=1),
-)
 RESPONSE_SCHEMA = InsightSections.model_json_schema()
 SYSTEM_PROMPT = Template(
     (PROMPT_DIR / "template.txt").read_text(
@@ -53,49 +40,6 @@ SYSTEM_PROMPT = Template(
         encoding="utf-8"
     ),
 )
-
-
-class GenaiError(Exception):
-    def __init__(
-        self,
-        message: str,
-        *,
-        retryable: bool = False,
-        unexpected: bool = False,
-    ) -> None:
-        super().__init__(message)
-        self.retryable = retryable
-        self.unexpected = unexpected
-
-
-@dataclass(frozen=True, slots=True)
-class GenaiSettings:
-    api_key: str = field(repr=False)
-    models: tuple[str, ...]
-
-    @classmethod
-    def from_env(cls) -> Self:
-        api_key = os.getenv("GEMINI_API_KEY", "").strip()
-        names = (
-            name.strip()
-            for name in os.getenv(
-                "GEMINI_MODELS", ""
-            ).split(",")
-        )
-        models = tuple(dict.fromkeys(n for n in names if n))
-        missing = [
-            name
-            for name, value in (
-                ("GEMINI_API_KEY", api_key),
-                ("GEMINI_MODELS", models),
-            )
-            if not value
-        ]
-        if missing:
-            raise GenaiError(
-                f"missing settings: {', '.join(missing)}"
-            )
-        return cls(api_key=api_key, models=models)
 
 
 def status_code(error: Exception) -> int | None:
@@ -123,7 +67,7 @@ async def _call_api(
             with genai.Client(
                 api_key=api_key,
                 enterprise=False,
-                http_options=HTTP_OPTIONS,
+                http_options=config.HTTP_OPTIONS,
             ) as sdk:
                 async with sdk.aio as client:
                     interaction = await (
@@ -142,22 +86,25 @@ async def _call_api(
                             },
                             generation_config={
                                 "max_output_tokens": (
-                                    MAX_OUTPUT_TOKENS
+                                    config.MAX_OUTPUT_TOKENS
                                 ),
                             },
                             store=False,
                         )
                     )
     except Exception as error:
-        raise GenaiError(
+        raise config.GenaiError(
             f"failed: {error_label(error)}",
             retryable=(
-                status_code(error) in FALLBACK_STATUS_CODES
+                status_code(error)
+                in config.FALLBACK_STATUS_CODES
             ),
             unexpected=isinstance(error, BUG_ERRORS),
         ) from error
     if interaction.status != "completed":
-        raise GenaiError(f"status: {interaction.status}")
+        raise config.GenaiError(
+            f"status: {interaction.status}"
+        )
     return interaction.output_text or ""
 
 
@@ -168,16 +115,20 @@ async def _ask_model(
     data: Mapping[str, object],
     deadline: float,
 ) -> InsightResponse:
-    raw = await _call_api(api_key, model, body, deadline)
+    output_text = await _call_api(
+        api_key, model, body, deadline
+    )
     try:
-        sections = InsightSections.model_validate_json(raw)
+        sections = InsightSections.model_validate_json(
+            output_text
+        )
     except ValidationError as error:
-        raise GenaiError(
+        raise config.GenaiError(
             f"failed: {error_label(error)}"
         ) from error
     text = sections.display_text()
     if not numbers_match(text, data):
-        raise GenaiError("number mismatch")
+        raise config.GenaiError("number mismatch")
     return InsightResponse(
         source="LLM",
         sections=sections,
@@ -187,11 +138,11 @@ async def _ask_model(
 
 
 def _skip_reason(
-    error: GenaiError, remaining: float
+    error: config.GenaiError, remaining: float
 ) -> str | None:
     if not error.retryable:
         return "not retryable"
-    if remaining < FALLBACK_MIN_REMAINING_SECONDS:
+    if remaining < config.FALLBACK_MIN_REMAINING_SECONDS:
         floored = (
             math.floor(max(0.0, remaining) * 100) / 100
         )
@@ -202,12 +153,12 @@ def _skip_reason(
 async def ask_genai(
     payload: InsightRequest,
 ) -> InsightResponse:
-    settings = GenaiSettings.from_env()
+    settings = config.GenaiSettings.from_env()
     body = payload.model_dump_json()
     data = payload.model_dump()
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + LLM_TIMEOUT_SECONDS
-    errors: list[GenaiError] = []
+    deadline = loop.time() + config.LLM_TIMEOUT_SECONDS
+    errors: list[config.GenaiError] = []
     skipped: str | None = None
     for index, model in enumerate(settings.models):
         try:
@@ -218,7 +169,7 @@ async def ask_genai(
                 data,
                 deadline,
             )
-        except GenaiError as error:
+        except config.GenaiError as error:
             errors.append(error)
         if index + 1 == len(settings.models):
             break
@@ -233,6 +184,6 @@ async def ask_genai(
     ]
     if skipped is not None:
         parts.append(f"fallback skipped: {skipped}")
-    raise GenaiError(
+    raise config.GenaiError(
         "; ".join(parts), unexpected=errors[-1].unexpected
     ) from errors[-1]

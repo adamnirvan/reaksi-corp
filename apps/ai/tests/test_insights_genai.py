@@ -4,7 +4,7 @@ from typing import Any, get_args
 import pytest
 from fastapi.testclient import TestClient
 
-from insight import genai
+from insight import config, genai
 from insight.schemas import InsightSections, WarningCode
 from insight.wording import WARNINGS
 from main import app
@@ -38,7 +38,7 @@ def test_insights_valid_llm_answer(
     assert json.loads(request["input"]) == payload
     assert request["store"] is False
     assert request["generation_config"] == {
-        "max_output_tokens": genai.MAX_OUTPUT_TOKENS,
+        "max_output_tokens": config.MAX_OUTPUT_TOKENS,
     }
     assert request["response_format"] == {
         "type": "text",
@@ -94,8 +94,8 @@ def test_insights_timeout(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    assert genai.LLM_TIMEOUT_SECONDS == 10
-    monkeypatch.setattr(genai, "LLM_TIMEOUT_SECONDS", 0.05)
+    assert config.LLM_TIMEOUT_SECONDS == 10
+    monkeypatch.setattr(config, "LLM_TIMEOUT_SECONDS", 0.05)
     calls = fake_genai(answer=llm_answer, delay=1)
     response = client.post(
         "/v1/insights", json=payload_for("BAHAYA")
@@ -169,7 +169,7 @@ def test_system_prompt_includes_all_warnings():
 
 
 def test_genai_settings_repr_hides_api_key():
-    settings = genai.GenaiSettings(
+    settings = config.GenaiSettings(
         api_key="secret-value", models=("fake-model",)
     )
     assert "secret-value" not in repr(settings)
