@@ -78,7 +78,14 @@ async def unreadable_body(
     return await http_exception_handler(request, exc)
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    summary="Check that service is running",
+    description=(
+        "Returns ok when this process answers requests. "
+        "It does not check external services."
+    ),
+)
 async def health() -> HealthResponse:
     return HealthResponse(status="ok")
 

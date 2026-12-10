@@ -15,9 +15,35 @@ router = APIRouter(prefix="/v1", tags=["insights"])
 
 @router.post(
     "/insights",
+    summary="Write a spending summary",
+    description=(
+        "Writes an Indonesian spending summary for one "
+        "project period. A language model writes it when "
+        "available. Every number in an answer is checked "
+        "against request fields, and a rule-based fallback "
+        "summary is returned when that model fails, times "
+        "out or fails this check."
+    ),
     responses={
-        413: {"model": ErrorResponse},
-        422: {"model": ErrorResponse},
+        400: {
+            "model": ErrorResponse,
+            "description": (
+                "Server cannot read request body."
+            ),
+        },
+        413: {
+            "model": ErrorResponse,
+            "description": (
+                "Request body is larger than 16 KiB."
+            ),
+        },
+        422: {
+            "model": ErrorResponse,
+            "description": (
+                "Request is invalid. `field` names first "
+                "problem field."
+            ),
+        },
     },
 )
 async def insights(
