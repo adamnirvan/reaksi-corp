@@ -29,7 +29,8 @@ def invalid_input_response(
         )
     )
     return JSONResponse(
-        status_code=422, content=response.model_dump()
+        status_code=422,
+        content=response.model_dump(),
     )
 
 
@@ -61,4 +62,7 @@ async def unreadable_body(
 
 @app.get("/health")
 async def health() -> dict[str, str]:
-    return {"status": "ok", "modelVersion": MODEL_VERSION}
+    return {
+        "status": "ok",
+        "modelVersion": MODEL_VERSION,
+    }

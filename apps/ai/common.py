@@ -33,20 +33,31 @@ Money = Annotated[
 NonnegativeMoney = Annotated[
     Money,
     Field(ge=0),
-    WithJsonSchema({"type": "number", "minimum": 0}),
+    WithJsonSchema(
+        {
+            "type": "number",
+            "minimum": 0,
+        }
+    ),
 ]
 PositiveMoney = Annotated[
     Money,
     Field(gt=0),
     WithJsonSchema(
-        {"type": "number", "exclusiveMinimum": 0}
+        {
+            "type": "number",
+            "exclusiveMinimum": 0,
+        }
     ),
 ]
 Day = Annotated[int, Field(ge=1)]
 
 
 class ContractModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
+    model_config = ConfigDict(
+        extra="forbid",
+        strict=True,
+    )
 
 
 class ApiError(ContractModel):

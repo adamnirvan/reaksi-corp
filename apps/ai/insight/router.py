@@ -10,7 +10,11 @@ router = APIRouter()
 
 @router.post(
     "/v1/insights",
-    responses={422: {"model": ErrorResponse}},
+    responses={
+        422: {
+            "model": ErrorResponse,
+        }
+    },
 )
 async def insights(
     payload: InsightRequest,

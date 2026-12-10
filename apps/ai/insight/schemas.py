@@ -41,10 +41,19 @@ IsoDate = Annotated[
         pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
     ),
     AfterValidator(validate_date),
-    Field(json_schema_extra={"format": "date"}),
+    Field(
+        json_schema_extra={
+            "format": "date",
+        }
+    ),
 ]
 InsightText = Annotated[
-    NonBlank, WithJsonSchema({"type": "string"})
+    NonBlank,
+    WithJsonSchema(
+        {
+            "type": "string",
+        }
+    ),
 ]
 
 
@@ -62,7 +71,14 @@ class Analysis(ContractModel):
     safeDailyLimit: Money | None
     warningCodes: list[WarningCode]
     modelScore: (
-        Annotated[FiniteFloat, Field(ge=0, le=1)] | None
+        Annotated[
+            FiniteFloat,
+            Field(
+                ge=0,
+                le=1,
+            ),
+        ]
+        | None
     )
 
 
