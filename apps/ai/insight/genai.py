@@ -1,13 +1,11 @@
 import asyncio
-import json
 import math
 from collections.abc import Mapping
-from pathlib import Path
-from string import Template
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 from google import genai
-from pydantic import TypeAdapter, ValidationError
+from pydantic import BaseModel, ValidationError
 
 if TYPE_CHECKING:
     from google.genai.interactions import Model
@@ -15,41 +13,19 @@ if TYPE_CHECKING:
 from insight import config
 from insight.errors import GenaiError
 from insight.numbers import find_mismatch
-from insight.schemas import (
-    InsightRequest,
-    InsightResponse,
-    InsightSections,
-    PromptExample,
-)
-from insight.wording import WARNINGS
 
-BUG_ERRORS = (
-    TypeError,
-    AttributeError,
-    LookupError,
-)
-PROMPT_DIR = Path(__file__).with_name("prompts")
-EXAMPLES = TypeAdapter(list[PromptExample]).validate_json(
-    (PROMPT_DIR / "examples.json").read_text(
-        encoding="utf-8"
-    )
-)
-SYSTEM_PROMPT = Template(
-    (PROMPT_DIR / "template.txt").read_text(
-        encoding="utf-8"
-    )
-).substitute(
-    warnings="\n".join(
-        f"- {code}: {text}"
-        for code, text in WARNINGS.items()
-    ),
-    examples="\n\n".join(
-        f"Contoh {example.status}\n"
-        f"Data: {json.dumps(example.data)}\n"
-        f"{example.output.model_dump_json(indent=2)}"
-        for example in EXAMPLES
-    ),
-)
+
+@dataclass(frozen=True)
+class GenaiTask[Sections: BaseModel]:
+    sections: type[Sections]
+    system_prompt: str
+    section_fields: Mapping[str, tuple[str, ...]]
+
+
+@dataclass(frozen=True)
+class GenaiAnswer[Sections: BaseModel]:
+    sections: Sections
+    model: str
 
 
 def status_code(error: Exception) -> int | None:
@@ -66,13 +42,21 @@ def error_label(error: Exception) -> str:
     return name if code is None else f"{name} {code}"
 
 
-async def _call_api(
+BUG_ERRORS = (
+    TypeError,
+    AttributeError,
+    LookupError,
+)
+
+
+async def _call_api[Sections: BaseModel](
     api_key: str,
     model: str,
     body: str,
+    task: GenaiTask[Sections],
     deadline: float,
 ) -> str:
-    schema = InsightSections.model_json_schema()
+    schema = task.sections.model_json_schema()
     try:
         async with asyncio.timeout_at(deadline):
             with genai.Client(
@@ -86,7 +70,7 @@ async def _call_api(
                             model=cast("Model", model),
                             input=body,
                             system_instruction=(
-                                SYSTEM_PROMPT
+                                task.system_prompt
                             ),
                             response_format={
                                 "type": "text",
@@ -119,33 +103,31 @@ async def _call_api(
     return interaction.output_text or ""
 
 
-async def _ask_model(
+async def _ask_model[Sections: BaseModel](
     api_key: str,
     model: str,
     body: str,
     data: Mapping[str, object],
+    task: GenaiTask[Sections],
     deadline: float,
-) -> InsightResponse:
+) -> GenaiAnswer[Sections]:
     output_text = await _call_api(
-        api_key, model, body, deadline
+        api_key, model, body, task, deadline
     )
     try:
-        sections = InsightSections.model_validate_json(
+        sections = task.sections.model_validate_json(
             output_text
         )
     except ValidationError as error:
         raise GenaiError(
             f"Failed to parse answer: {error_label(error)}"
         ) from error
-    mismatch = find_mismatch(sections, data)
+    mismatch = find_mismatch(
+        sections, data, task.section_fields
+    )
     if mismatch is not None:
         raise GenaiError(f"Number check failed: {mismatch}")
-    return InsightResponse(
-        source="LLM",
-        sections=sections,
-        text=sections.display_text(),
-        model=model,
-    )
+    return GenaiAnswer(sections=sections, model=model)
 
 
 def _skip_reason(
@@ -161,9 +143,10 @@ def _skip_reason(
     return None
 
 
-async def ask_genai(
-    payload: InsightRequest,
-) -> InsightResponse:
+async def ask_genai[Sections: BaseModel](
+    payload: BaseModel,
+    task: GenaiTask[Sections],
+) -> GenaiAnswer[Sections]:
     settings = config.GenaiSettings.from_env()
     body = payload.model_dump_json()
     data = payload.model_dump()
@@ -178,6 +161,7 @@ async def ask_genai(
                 model,
                 body,
                 data,
+                task,
                 deadline,
             )
         except GenaiError as error:

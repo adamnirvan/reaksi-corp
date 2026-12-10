@@ -2,7 +2,7 @@ import re
 from collections.abc import Mapping
 from decimal import Decimal
 
-from insight.schemas import InsightSections
+from pydantic import BaseModel
 
 _WORD_UNITS = r"persen|ribu|jt|juta|miliar|triliun"
 _NUMBER = re.compile(
@@ -41,34 +41,6 @@ _UNIT_EXPONENTS: dict[str, int] = {
     "miliar": 9,
     "triliun": 12,
 }
-SECTION_FIELDS: dict[str, tuple[str, ...]] = {
-    "periodSummary": (
-        "period.total",
-        "period.wage",
-        "period.overtime",
-        "period.material",
-        "period.dailyAverage",
-        "previousPeriodTotal",
-        "dayIndex",
-        "totalDays",
-    ),
-    "currentCondition": (
-        "analysis.ratio",
-        "initialCapital",
-        "spentToDate",
-        "remainingCash",
-        "dayIndex",
-        "totalDays",
-    ),
-    "safeLimit": ("analysis.safeDailyLimit",),
-    "recommendations": (
-        "analysis.safeDailyLimit",
-        "period.wage",
-        "period.overtime",
-        "period.material",
-        "remainingCash",
-    ),
-}
 
 
 def field_numbers(
@@ -100,13 +72,15 @@ def numbers_match(
 
 
 def find_mismatch(
-    sections: InsightSections, payload: Mapping[str, object]
+    sections: BaseModel,
+    payload: Mapping[str, object],
+    section_fields: Mapping[str, tuple[str, ...]],
 ) -> str | None:
     values = field_numbers(payload)
     for name, content in sections.model_dump().items():
         allowed = {
             values[path]
-            for path in SECTION_FIELDS[name]
+            for path in section_fields[name]
             if path in values
         }
         texts = (
