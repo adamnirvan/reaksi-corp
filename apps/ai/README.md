@@ -24,13 +24,15 @@ uv run uvicorn main:app
 
 Untuk memakai Gemini, salin `.env.example` ke `.env`. Atur `GEMINI_API_KEY`
 dengan kunci API Anda dan `GEMINI_MODEL` dengan nama model Gemini yang mendukung
-keluaran terstruktur. Jalankan layanan dengan berkas tersebut:
+keluaran terstruktur. Anda juga bisa mengatur `GEMINI_FALLBACK_MODEL` secara
+opsional dengan nama model cadangan yang berbeda dari `GEMINI_MODEL` (biarkan
+kosong jika tidak dipakai). Jalankan layanan dengan berkas tersebut:
 
 ```sh
 uv run --env-file .env uvicorn main:app
 ```
 
-Anda juga bisa menetapkan kedua variabel langsung di lingkungan proses.
+Anda juga bisa menetapkan variabel-variabel tersebut langsung di lingkungan proses.
 
 ## Contoh permintaan
 
@@ -79,8 +81,13 @@ digit di jawaban dengan nilai dalam permintaan. Misalnya, `Rp1.750.000` dan
 
 Layanan memakai ringkasan cadangan jika kunci atau nama model kosong, Gemini
 gagal, langkah Gemini mencapai batas 10 detik, jawaban tidak sesuai skema,
-atau pemeriksaan angka gagal. Ringkasan ini memakai status dan kode peringatan
-dari permintaan. Nilai `source` adalah `"FALLBACK"` dan `model` adalah `null`.
+atau pemeriksaan angka gagal. Jika `GEMINI_FALLBACK_MODEL` diatur ke model yang
+berbeda dari `GEMINI_MODEL`, layanan mencoba model kedua tersebut sekali dalam
+sisa batas 10 detik saat model utama gagal dengan status API 404, 429, 500, 502,
+atau 503 dan sisa waktu minimal 3 detik; percobaan kedua tidak dijalankan setelah
+timeout, status 504, jawaban tidak sesuai skema, atau pemeriksaan angka gagal.
+Ringkasan ini memakai status dan kode peringatan dari permintaan. Nilai `source`
+adalah `"FALLBACK"` dan `model` adalah `null`.
 
 Permintaan yang tidak valid menerima HTTP 422 dengan `error.code` bernilai
 `"INVALID_INPUT"`. `error.field` menunjuk kolom pertama yang bermasalah.
