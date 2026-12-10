@@ -93,12 +93,15 @@ def payload_numbers(
 def numbers_match(
     text: str, payload: Mapping[str, object]
 ) -> bool:
-    return _text_matches(text, payload_numbers(payload))
+    return (
+        _first_rejection(text, payload_numbers(payload))
+        is None
+    )
 
 
-def sections_match(
+def find_mismatch(
     sections: InsightSections, payload: Mapping[str, object]
-) -> bool:
+) -> str | None:
     values = field_numbers(payload)
     for name, content in sections.model_dump().items():
         allowed = {
@@ -111,23 +114,26 @@ def sections_match(
             if isinstance(content, str)
             else content
         )
-        if not all(
-            _text_matches(text, allowed) for text in texts
-        ):
-            return False
-    return True
+        for text in texts:
+            reason = _first_rejection(text, allowed)
+            if reason is not None:
+                return f"{name}: {reason}"
+    return None
 
 
-def _text_matches(text: str, allowed: set[Decimal]) -> bool:
-    if _UNSUPPORTED_NOTATION.search(text):
-        return False
+def _first_rejection(
+    text: str, allowed: set[Decimal]
+) -> str | None:
+    if notation := _UNSUPPORTED_NOTATION.search(text):
+        return f"unsupported notation {notation[0]}"
     quantities = _NON_QUANTITY.sub("\n", text)
-    if _SPELLED_NUMBER.search(quantities):
-        return False
+    if spelled := _SPELLED_NUMBER.search(quantities):
+        return f"spelled number {spelled[0]}"
     for match in _NUMBER.finditer(quantities):
         amount = match["amount"]
+        shown = match[0].strip()
         if not _IDR_AMOUNT.fullmatch(amount):
-            return False
+            return f"malformed amount {shown}"
         sign = (
             "-" if match["sign"] in ("-", "\u2212") else ""
         )
@@ -141,5 +147,5 @@ def _text_matches(text: str, allowed: set[Decimal]) -> bool:
             Decimal(f"{sign}{normalized}e{exponent}")
             not in allowed
         ):
-            return False
-    return True
+            return f"unsupported value {shown}"
+    return None
