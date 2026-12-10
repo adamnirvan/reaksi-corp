@@ -340,7 +340,9 @@ def test_timeout_falls_back(
     "missing", ["GEMINI_API_KEY", "GEMINI_MODEL"]
 )
 def test_missing_configuration_falls_back(
-    monkeypatch: pytest.MonkeyPatch, missing: str
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    missing: str,
 ):
     present = {"GEMINI_MODEL", "GEMINI_API_KEY"} - {missing}
     monkeypatch.setenv(present.pop(), "test-value")
@@ -349,6 +351,8 @@ def test_missing_configuration_falls_back(
     )
     assert response.status_code == 200
     assert response.json()["source"] == "FALLBACK"
+    assert f"missing settings: {missing}" in caplog.text
+    assert "test-value" not in caplog.text
 
 
 @pytest.mark.parametrize(

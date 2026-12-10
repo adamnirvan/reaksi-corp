@@ -34,7 +34,19 @@ async def gemini_insight(
 ) -> InsightResponse | None:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     model = os.getenv("GEMINI_MODEL", "").strip()
-    if not api_key or not model:
+    missing = [
+        name
+        for name, value in (
+            ("GEMINI_API_KEY", api_key),
+            ("GEMINI_MODEL", model),
+        )
+        if not value
+    ]
+    if missing:
+        logger.warning(
+            "Gemini skipped, missing settings: %s",
+            ", ".join(missing),
+        )
         return None
 
     loop = asyncio.get_running_loop()
