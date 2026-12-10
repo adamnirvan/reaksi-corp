@@ -1,9 +1,10 @@
 import asyncio
 from typing import Any
 
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from google.genai import errors
+from google.genai import _interactions
 
 from insight import gemini
 from main import app
@@ -14,6 +15,21 @@ from tests.conftest import (
 )
 
 client = TestClient(app)
+
+
+def api_error(status_code: int) -> _interactions.APIError:
+    response = httpx2.Response(
+        status_code,
+        request=httpx2.Request(
+            "POST", "https://example.com"
+        ),
+    )
+    return _interactions.APIError.generate(
+        status_code=status_code,
+        body={},
+        message=None,
+        response=response,
+    )
 
 
 @pytest.mark.parametrize(
@@ -49,7 +65,7 @@ def test_fallback_model_succeeds_after_503(
         fallback_model="fallback-model",
         by_model={
             "fake-model": FakeOutcome(
-                failure=errors.ServerError(503, {}),
+                failure=api_error(503),
                 delay=0.05,
             ),
             "fallback-model": FakeOutcome(
@@ -78,25 +94,19 @@ def test_fallback_model_succeeds_after_503(
 
 
 @pytest.mark.parametrize(
-    ("error_cls", "status_code"),
-    [
-        (errors.ClientError, 404),
-        (errors.ClientError, 429),
-        (errors.ServerError, 500),
-        (errors.ServerError, 502),
-    ],
+    "status_code",
+    [404, 429, 500, 502],
 )
 def test_fallback_model_succeeds_on_retryable_status(
     fake_gemini: Install,
     llm_answer: dict[str, Any],
-    error_cls: type[errors.APIError],
     status_code: int,
 ):
     calls = fake_gemini(
         fallback_model="fallback-model",
         by_model={
             "fake-model": FakeOutcome(
-                failure=error_cls(status_code, {})
+                failure=api_error(status_code)
             ),
             "fallback-model": FakeOutcome(
                 answer=llm_answer
@@ -111,6 +121,28 @@ def test_fallback_model_succeeds_on_retryable_status(
     assert body["source"] == "LLM"
     assert body["model"] == "fallback-model"
     assert len(calls) == 2
+
+
+def test_store_is_false_on_primary_and_fallback_calls(
+    fake_gemini: Install, llm_answer: dict[str, Any]
+):
+    calls = fake_gemini(
+        fallback_model="fallback-model",
+        by_model={
+            "fake-model": FakeOutcome(
+                failure=api_error(503)
+            ),
+            "fallback-model": FakeOutcome(
+                answer=llm_answer
+            ),
+        },
+    )
+    response = client.post(
+        "/v1/insights", json=payload_for("BAHAYA")
+    )
+    assert response.status_code == 200
+    assert len(calls) == 2
+    assert all(req["store"] is False for _, req in calls)
 
 
 def test_primary_timeout_skips_fallback_model(
@@ -156,7 +188,7 @@ def test_503_with_low_remaining_budget_skips_fallback(
         fallback_model="fallback-model",
         by_model={
             "fake-model": FakeOutcome(
-                failure=errors.ServerError(503, {}),
+                failure=api_error(503),
                 delay=0.07,
             ),
             "fallback-model": FakeOutcome(
@@ -170,7 +202,7 @@ def test_503_with_low_remaining_budget_skips_fallback(
     assert len(calls) == 1
     assert response.status_code == 200
     assert response.json()["source"] == "FALLBACK"
-    assert "failed: ServerError 503" in caplog.text
+    assert "failed: InternalServerError 503" in caplog.text
     assert "fallback skipped:" in caplog.text
     assert "remaining" in caplog.text
 
@@ -179,14 +211,14 @@ def test_no_fallback_configured_makes_one_call(
     fake_gemini: Install,
     caplog: pytest.LogCaptureFixture,
 ):
-    calls = fake_gemini(failure=errors.ServerError(503, {}))
+    calls = fake_gemini(failure=api_error(503))
     response = client.post(
         "/v1/insights", json=payload_for("BAHAYA")
     )
     assert len(calls) == 1
     assert response.status_code == 200
     assert response.json()["source"] == "FALLBACK"
-    assert "failed: ServerError 503" in caplog.text
+    assert "failed: InternalServerError 503" in caplog.text
     assert "fallback" not in caplog.text.lower()
 
 
@@ -198,10 +230,10 @@ def test_both_models_fail_reports_both_reasons(
         fallback_model="fallback-model",
         by_model={
             "fake-model": FakeOutcome(
-                failure=errors.ServerError(503, {})
+                failure=api_error(503)
             ),
             "fallback-model": FakeOutcome(
-                failure=errors.ClientError(404, {})
+                failure=api_error(404)
             ),
         },
     )
@@ -214,8 +246,8 @@ def test_both_models_fail_reports_both_reasons(
     assert body["source"] == "FALLBACK"
     assert body["model"] is None
     assert (
-        "failed: ServerError 503; fallback failed:"
-        " ClientError 404" in caplog.text
+        "failed: InternalServerError 503; fallback failed:"
+        " NotFoundError 404" in caplog.text
     )
 
 
@@ -225,7 +257,7 @@ def test_fallback_equal_to_primary_makes_one_call(
 ):
     calls = fake_gemini(
         fallback_model="fake-model",
-        failure=errors.ServerError(503, {}),
+        failure=api_error(503),
     )
     response = client.post(
         "/v1/insights", json=payload_for("BAHAYA")
@@ -270,7 +302,7 @@ def test_number_mismatch_skips_fallback_model(
 @pytest.mark.parametrize(
     "outcome",
     [
-        FakeOutcome(failure=errors.ServerError(504, {})),
+        FakeOutcome(failure=api_error(504)),
         FakeOutcome(answer={"periodSummary": "Ringkasan"}),
     ],
 )
@@ -312,7 +344,7 @@ def test_shared_deadline_caps_fallback_attempt(
         fallback_model="fallback-model",
         by_model={
             "fake-model": FakeOutcome(
-                failure=errors.ServerError(503, {}),
+                failure=api_error(503),
                 delay=0.14,
             ),
             "fallback-model": FakeOutcome(
@@ -327,7 +359,7 @@ def test_shared_deadline_caps_fallback_attempt(
     assert response.status_code == 200
     assert response.json()["source"] == "FALLBACK"
     assert (
-        "failed: ServerError 503; fallback failed:"
+        "failed: InternalServerError 503; fallback failed:"
         " TimeoutError" in caplog.text
     )
 
@@ -335,10 +367,19 @@ def test_shared_deadline_caps_fallback_attempt(
 @pytest.mark.parametrize(
     ("failure", "expected_retryable"),
     [
-        (errors.ServerError(503, {}), True),
-        (errors.ClientError(404, {}), True),
-        (errors.ServerError(504, {}), False),
-        (errors.ClientError(400, {}), False),
+        (api_error(503), True),
+        (api_error(404), True),
+        (api_error(429), True),
+        (api_error(504), False),
+        (api_error(400), False),
+        (
+            _interactions.APITimeoutError(
+                request=httpx2.Request(
+                    "POST", "https://example.com"
+                )
+            ),
+            False,
+        ),
         (RuntimeError(), False),
         (TimeoutError(), False),
     ],

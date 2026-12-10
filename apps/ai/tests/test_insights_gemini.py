@@ -35,20 +35,40 @@ def test_valid_llm_answer_passes(
         options["http_options"].retry_options.attempts == 1
     )
     assert request["model"] == "fake-model"
-    assert json.loads(request["contents"]) == payload
-    assert (
-        request["config"].response_mime_type
-        == "application/json"
-    )
-    assert (
-        request["config"].response_json_schema
-        == InsightSections.model_json_schema()
-    )
+    assert json.loads(request["input"]) == payload
+    assert request["store"] is False
+    assert request["generation_config"] == {
+        "max_output_tokens": gemini.MAX_OUTPUT_TOKENS,
+    }
+    assert request["response_format"] == {
+        "type": "text",
+        "mime_type": "application/json",
+        "schema": gemini.RESPONSE_SCHEMA,
+    }
     for status in CASES:
         assert (
             f"Contoh {status}"
-            in request["config"].system_instruction
+            in request["system_instruction"]
         )
+
+
+def test_response_format_uses_json_schema(
+    fake_gemini: Install, llm_answer: dict[str, Any]
+):
+    calls = fake_gemini(answer=llm_answer)
+    response = client.post(
+        "/v1/insights", json=payload_for("AMAN")
+    )
+    assert response.status_code == 200
+    [(_, request)] = calls
+    response_format = request["response_format"]
+    assert response_format["type"] == "text"
+    assert (
+        response_format["mime_type"] == "application/json"
+    )
+    assert (
+        response_format["schema"] == gemini.RESPONSE_SCHEMA
+    )
 
 
 def test_wrong_number_in_recommendation_falls_back(

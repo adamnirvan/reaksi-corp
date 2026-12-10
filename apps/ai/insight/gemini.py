@@ -5,11 +5,14 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from string import Template
-from typing import Self
+from typing import TYPE_CHECKING, Self, cast
 
 from google import genai
-from google.genai import errors, types
+from google.genai import _interactions, types
 from pydantic import ValidationError
+
+if TYPE_CHECKING:
+    from google.genai.interactions import Model
 
 from insight.numbers import numbers_match
 from insight.schemas import (
@@ -22,6 +25,7 @@ from insight.wording import WARNINGS
 LLM_TIMEOUT = 10.0
 MIN_SERVER_DEADLINE_MS = 10_000
 FALLBACK_MIN_REMAINING_SECONDS = 3.0
+MAX_OUTPUT_TOKENS = 2048
 FALLBACK_STATUS_CODES = frozenset({404, 429, 500, 502, 503})
 PROMPT_DIR = Path(__file__).with_name("prompts")
 RESPONSE_SCHEMA = InsightSections.model_json_schema()
@@ -86,7 +90,11 @@ class GeminiSettings:
 
 
 def failure_reason(error: Exception) -> str:
-    code = getattr(error, "code", None)
+    code = (
+        error.status_code
+        if isinstance(error, _interactions.APIError)
+        else getattr(error, "code", None)
+    )
     name = type(error).__name__
     return (
         f"{name} {code}" if isinstance(code, int) else name
@@ -108,12 +116,6 @@ async def _request_text(
         timeout=_timeout_ms(timeout_seconds),
         retry_options=types.HttpRetryOptions(attempts=1),
     )
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_PROMPT,
-        response_mime_type="application/json",
-        response_json_schema=RESPONSE_SCHEMA,
-        max_output_tokens=2048,
-    )
     try:
         async with asyncio.timeout_at(deadline):
             with genai.Client(
@@ -122,18 +124,33 @@ async def _request_text(
                 http_options=options,
             ) as sdk:
                 async with sdk.aio as client:
-                    response = await (
-                        client.models.generate_content(
-                            model=model,
-                            contents=contents,
-                            config=config,
+                    interaction = await (
+                        client.interactions.create(
+                            model=cast("Model", model),
+                            input=contents,
+                            system_instruction=(
+                                SYSTEM_PROMPT
+                            ),
+                            response_format={
+                                "type": "text",
+                                "mime_type": (
+                                    "application/json"
+                                ),
+                                "schema": RESPONSE_SCHEMA,
+                            },
+                            generation_config={
+                                "max_output_tokens": (
+                                    MAX_OUTPUT_TOKENS
+                                ),
+                            },
+                            store=False,
                         )
                     )
-            return response.text or ""
+            return interaction.output_text or ""
     except Exception as error:
         retryable = (
-            isinstance(error, errors.APIError)
-            and error.code in FALLBACK_STATUS_CODES
+            isinstance(error, _interactions.APIError)
+            and error.status_code in FALLBACK_STATUS_CODES
         )
         raise InsightUnavailable(
             f"failed: {failure_reason(error)}",

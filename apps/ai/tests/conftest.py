@@ -167,7 +167,7 @@ def fake_gemini(monkeypatch: pytest.MonkeyPatch) -> Install:
         class FakeClient:
             def __init__(self, **kwargs: Any):
                 self.aio = self
-                self.models = self
+                self.interactions = self
                 self.options = kwargs
 
             def __enter__(self):
@@ -182,7 +182,7 @@ def fake_gemini(monkeypatch: pytest.MonkeyPatch) -> Install:
             async def __aexit__(self, *_):
                 return None
 
-            async def generate_content(self, **kwargs: Any):
+            async def create(self, **kwargs: Any):
                 calls.append((self.options, kwargs))
                 model = str(kwargs["model"])
                 outcome = (
@@ -194,7 +194,7 @@ def fake_gemini(monkeypatch: pytest.MonkeyPatch) -> Install:
                 if outcome.failure is not None:
                     raise outcome.failure
                 return SimpleNamespace(
-                    text=json.dumps(outcome.answer)
+                    output_text=json.dumps(outcome.answer)
                 )
 
         monkeypatch.setattr(
