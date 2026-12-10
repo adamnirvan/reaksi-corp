@@ -6,7 +6,7 @@ from common import ErrorResponse
 from insight.fallback import fallback_sections
 from insight.genai import (
     InsightUnavailable,
-    genai_insight,
+    ask_genai,
 )
 from insight.schemas import InsightRequest, InsightResponse
 
@@ -26,7 +26,7 @@ async def insights(
     payload: InsightRequest,
 ) -> InsightResponse:
     try:
-        return await genai_insight(payload)
+        return await ask_genai(payload)
     except InsightUnavailable as error:
         logger.warning(
             "Gemini insight unavailable: %s",

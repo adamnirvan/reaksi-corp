@@ -11,7 +11,7 @@ from starlette.exceptions import (
 from common import ApiError, ErrorResponse
 from insight.router import router as insight_router
 
-app = FastAPI(title="AI Svc")
+app = FastAPI(title="Artificial Intelligence Services")
 app.include_router(insight_router)
 
 

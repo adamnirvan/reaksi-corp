@@ -201,7 +201,7 @@ def _skip_reason(
     return None
 
 
-async def genai_insight(
+async def ask_genai(
     payload: InsightRequest,
 ) -> InsightResponse:
     settings = GenaiSettings.from_env()
