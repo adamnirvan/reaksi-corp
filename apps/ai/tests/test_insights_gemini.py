@@ -1,11 +1,12 @@
 import json
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from fastapi.testclient import TestClient
 
 from insight import gemini
-from insight.schemas import InsightSections
+from insight.schemas import InsightSections, WarningCode
+from insight.wording import WARNINGS
 from main import app
 from tests.conftest import CASES, Install, payload_for
 
@@ -130,3 +131,16 @@ def test_schema_or_sdk_failure_falls_back(
     )
     assert response.status_code == 200
     assert response.json()["source"] == "FALLBACK"
+
+
+def test_warnings_cover_all_warning_codes():
+    assert set(WARNINGS) == set(
+        get_args(WarningCode.__value__)
+    )
+
+
+def test_system_prompt_includes_all_warnings():
+    for code, sentence in WARNINGS.items():
+        assert (
+            f"- {code}: {sentence}" in gemini.SYSTEM_PROMPT
+        )

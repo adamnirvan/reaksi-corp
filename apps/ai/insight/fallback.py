@@ -5,38 +5,12 @@ from insight.schemas import (
     InsightSections,
     Money,
 )
-
-WARNINGS = {
-    "PROJECTED_OVERBUDGET": (
-        "Proyeksi biaya melebihi modal awal."
-    ),
-    "NEAR_BUDGET_LIMIT": (
-        "Proyeksi biaya mendekati modal awal."
-    ),
-    "DAILY_ABOVE_SAFE_LIMIT": (
-        "Biaya hari ini melebihi batas aman harian."
-    ),
-    "CASH_DEPLETED": "Modal awal sudah habis.",
-    "RETENTION_EXCEEDED": (
-        "Klaim perawatan melebihi plafon retensi."
-    ),
-}
-CONDITIONS = {
-    "AMAN": "Kondisi proyek aman.",
-    "WASPADA": "Pengeluaran perlu diawasi lebih ketat.",
-    "BAHAYA": "Pengeluaran perlu segera dikendalikan.",
-}
-RECOMMENDATIONS = {
-    "AMAN": "Terus pantau pengeluaran setiap hari.",
-    "WASPADA": (
-        "Tinjau biaya lembur dan pembelian bahan"
-        " sebelum menyetujuinya."
-    ),
-    "BAHAYA": (
-        "Tunda belanja yang bisa ditunda."
-        " Dahulukan kebutuhan utama proyek."
-    ),
-}
+from insight.wording import (
+    CONDITIONS,
+    RECOMMENDATIONS,
+    TRENDS,
+    WARNINGS,
+)
 
 
 def rupiah(value: Money) -> str:
@@ -64,21 +38,10 @@ def fallback_sections(
     )
     previous_total = payload.previousPeriodTotal
     if previous_total is not None:
-        if payload.period.total > previous_total:
-            period_summary += (
-                " Pengeluaran naik dibanding"
-                " periode sebelumnya."
-            )
-        elif payload.period.total < previous_total:
-            period_summary += (
-                " Pengeluaran turun dibanding"
-                " periode sebelumnya."
-            )
-        else:
-            period_summary += (
-                " Pengeluaran sama dengan"
-                " periode sebelumnya."
-            )
+        direction = (
+            payload.period.total > previous_total
+        ) - (payload.period.total < previous_total)
+        period_summary += f" {TRENDS[direction]}"
 
     current_condition = " ".join(
         [CONDITIONS[analysis.status]]

@@ -15,6 +15,7 @@ from insight.schemas import (
     InsightResponse,
     InsightSections,
 )
+from insight.wording import WARNINGS
 
 LLM_TIMEOUT = 10.0
 PROMPT_DIR = Path(__file__).with_name("prompts")
@@ -24,9 +25,13 @@ SYSTEM_PROMPT = Template(
         encoding="utf-8"
     )
 ).substitute(
+    warnings="\n".join(
+        f"- {code}: {text}"
+        for code, text in WARNINGS.items()
+    ),
     examples=(PROMPT_DIR / "examples.txt").read_text(
         encoding="utf-8"
-    )
+    ),
 )
 
 
