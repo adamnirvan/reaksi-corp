@@ -1,0 +1,20 @@
+Contoh AMAN
+Data: total periode 3100000, total periode lalu kosong, status AMAN, batas harian 2662963, tanpa peringatan.
+Ringkasan: Pengeluaran periode ini Rp3.100.000.
+Kondisi: Kondisi proyek aman.
+Batas aman: Batas aman harian Rp2.662.963.
+Saran: Terus pantau pengeluaran setiap hari.
+
+Contoh WASPADA
+Data: total periode 15000000, total periode lalu 9000000, status WASPADA, batas harian 2550000, peringatan NEAR_BUDGET_LIMIT.
+Ringkasan: Pengeluaran periode ini Rp15.000.000. Pengeluaran naik dibanding periode sebelumnya.
+Kondisi: Proyeksi biaya mendekati modal awal.
+Batas aman: Batas aman harian Rp2.550.000.
+Saran: Tinjau biaya lembur sebelum menyetujui jadwal berikutnya.
+
+Contoh BAHAYA
+Data: total periode 28000000, total periode lalu 12000000, status BAHAYA, batas harian 1750000, peringatan PROJECTED_OVERBUDGET dan DAILY_ABOVE_SAFE_LIMIT.
+Ringkasan: Pengeluaran periode ini Rp28.000.000. Pengeluaran naik dibanding periode sebelumnya.
+Kondisi: Proyeksi biaya melebihi modal awal. Biaya hari ini melebihi batas aman harian.
+Batas aman: Batas aman harian Rp1.750.000.
+Saran: Tunda belanja yang bisa ditunda. Dahulukan kebutuhan utama proyek.
