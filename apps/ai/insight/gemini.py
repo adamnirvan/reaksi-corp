@@ -1,7 +1,6 @@
 import asyncio
 import logging
 import os
-from contextlib import suppress
 from pathlib import Path
 from string import Template
 
@@ -29,6 +28,14 @@ SYSTEM_PROMPT = Template(
 logger = logging.getLogger(__name__)
 
 
+def failure_reason(error: Exception) -> str:
+    code = getattr(error, "code", None)
+    name = type(error).__name__
+    return (
+        f"{name} {code}" if isinstance(code, int) else name
+    )
+
+
 async def gemini_insight(
     payload: InsightRequest,
 ) -> InsightResponse | None:
@@ -51,7 +58,7 @@ async def gemini_insight(
 
     loop = asyncio.get_running_loop()
     deadline = loop.time() + LLM_TIMEOUT
-    with suppress(Exception):
+    try:
         async with asyncio.timeout_at(deadline):
             options = types.HttpOptions(
                 timeout=int(LLM_TIMEOUT * 1000),
@@ -82,12 +89,17 @@ async def gemini_insight(
                 response.text or ""
             )
             text = sections.display_text()
-            if (
-                not numbers_match(
-                    text, payload.model_dump()
-                )
-                or loop.time() >= deadline
+            if not numbers_match(
+                text, payload.model_dump()
             ):
+                logger.warning(
+                    "Gemini rejected: number mismatch"
+                )
+                return None
+            if loop.time() >= deadline:
+                logger.warning(
+                    "Gemini rejected: deadline passed"
+                )
                 return None
             return InsightResponse(
                 source="LLM",
@@ -95,5 +107,9 @@ async def gemini_insight(
                 text=text,
                 model=model,
             )
-    logger.warning("Gemini insight failed or timed out")
-    return None
+    except Exception as error:
+        logger.warning(
+            "Gemini insight failed: %s",
+            failure_reason(error),
+        )
+        return None

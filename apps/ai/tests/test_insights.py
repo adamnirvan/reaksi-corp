@@ -307,7 +307,9 @@ def test_valid_llm_answer_passes(
 
 
 def test_wrong_number_in_recommendation_falls_back(
-    fake_gemini: Install, llm_answer: dict[str, Any]
+    fake_gemini: Install,
+    llm_answer: dict[str, Any],
+    caplog: pytest.LogCaptureFixture,
 ):
     llm_answer["recommendations"].append(
         "Batasi pembelian bahan hingga Rp1.750.001."
@@ -318,12 +320,14 @@ def test_wrong_number_in_recommendation_falls_back(
     )
     assert response.status_code == 200
     assert response.json()["source"] == "FALLBACK"
+    assert "number mismatch" in caplog.text
 
 
 def test_timeout_falls_back(
     fake_gemini: Install,
     llm_answer: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
 ):
     assert gemini.LLM_TIMEOUT == 10
     monkeypatch.setattr(gemini, "LLM_TIMEOUT", 0.05)
@@ -334,6 +338,7 @@ def test_timeout_falls_back(
     assert len(calls) == 1
     assert response.status_code == 200
     assert response.json()["source"] == "FALLBACK"
+    assert "failed: TimeoutError" in caplog.text
 
 
 @pytest.mark.parametrize(
