@@ -13,7 +13,7 @@ from insight.router import router as insight_router
 from predict.router import MODEL_VERSION
 from predict.router import router as predict_router
 
-app = FastAPI(title="Reaksi AI Service")
+app = FastAPI(title="AI Svc")
 app.include_router(insight_router)
 app.include_router(predict_router)
 

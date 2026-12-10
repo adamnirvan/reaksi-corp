@@ -1,7 +1,7 @@
 [project]
-name = "reaksi-ai"
+name = "ai-svc"
 version = "0.1.0"
-description = "AI Insight service prototype"
+description = ""
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
