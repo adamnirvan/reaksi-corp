@@ -8,7 +8,7 @@ from string import Template
 from typing import TYPE_CHECKING, Self, cast
 
 from google import genai
-from google.genai import _interactions, types
+from google.genai import types
 from pydantic import ValidationError
 
 if TYPE_CHECKING:
@@ -89,16 +89,18 @@ class GeminiSettings:
         )
 
 
+def status_code(error: Exception) -> int | None:
+    for attribute in ("status_code", "code"):
+        value = getattr(error, attribute, None)
+        if isinstance(value, int):
+            return value
+    return None
+
+
 def failure_reason(error: Exception) -> str:
-    code = (
-        error.status_code
-        if isinstance(error, _interactions.APIError)
-        else getattr(error, "code", None)
-    )
+    code = status_code(error)
     name = type(error).__name__
-    return (
-        f"{name} {code}" if isinstance(code, int) else name
-    )
+    return name if code is None else f"{name} {code}"
 
 
 def _timeout_ms(seconds: float) -> int:
@@ -149,8 +151,7 @@ async def _request_text(
             return interaction.output_text or ""
     except Exception as error:
         retryable = (
-            isinstance(error, _interactions.APIError)
-            and error.status_code in FALLBACK_STATUS_CODES
+            status_code(error) in FALLBACK_STATUS_CODES
         )
         raise InsightUnavailable(
             f"failed: {failure_reason(error)}",
