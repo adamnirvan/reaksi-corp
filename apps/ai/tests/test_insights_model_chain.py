@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from google.genai import _interactions
 
-from insight import gemini
+from insight import genai
 from main import app
 from tests.conftest import (
     FakeOutcome,
@@ -60,7 +60,7 @@ def test_settings_parse_models(
 ):
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
     monkeypatch.setenv("GEMINI_MODELS", raw)
-    settings = gemini.GeminiSettings.from_env()
+    settings = genai.GenaiSettings.from_env()
     assert settings.models == expected
 
 
@@ -72,24 +72,24 @@ def test_settings_without_models_are_missing(
     if raw is not None:
         monkeypatch.setenv("GEMINI_MODELS", raw)
     with pytest.raises(
-        gemini.InsightUnavailable,
+        genai.InsightUnavailable,
         match=r"missing settings: GEMINI_MODELS$",
     ):
-        gemini.GeminiSettings.from_env()
+        genai.GenaiSettings.from_env()
 
 
 def test_missing_key_and_models_are_listed_together():
     with pytest.raises(
-        gemini.InsightUnavailable,
+        genai.InsightUnavailable,
         match="GEMINI_API_KEY, GEMINI_MODELS",
     ):
-        gemini.GeminiSettings.from_env()
+        genai.GenaiSettings.from_env()
 
 
 def test_first_model_answers_with_one_call(
-    fake_gemini: Install, llm_answer: dict[str, Any]
+    fake_genai: Install, llm_answer: dict[str, Any]
 ):
-    calls = fake_gemini(
+    calls = fake_genai(
         models=CHAIN,
         by_model={
             "model-a": FakeOutcome(answer=llm_answer)
@@ -102,9 +102,9 @@ def test_first_model_answers_with_one_call(
 
 
 def test_third_model_answers_after_503_and_404(
-    fake_gemini: Install, llm_answer: dict[str, Any]
+    fake_genai: Install, llm_answer: dict[str, Any]
 ):
-    calls = fake_gemini(
+    calls = fake_genai(
         models=CHAIN,
         by_model={
             "model-a": FakeOutcome(
@@ -129,11 +129,11 @@ def test_third_model_answers_after_503_and_404(
     "status_code", [404, 429, 500, 502, 503, 529]
 )
 def test_next_model_answers_on_retryable_status(
-    fake_gemini: Install,
+    fake_genai: Install,
     llm_answer: dict[str, Any],
     status_code: int,
 ):
-    calls = fake_gemini(
+    calls = fake_genai(
         models=CHAIN[:2],
         by_model={
             "model-a": FakeOutcome(
@@ -147,10 +147,10 @@ def test_next_model_answers_on_retryable_status(
 
 
 def test_all_models_failing_report_every_reason(
-    fake_gemini: Install,
+    fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
 ):
-    calls = fake_gemini(
+    calls = fake_genai(
         models=CHAIN,
         by_model={
             "model-a": FakeOutcome(failure=api_error(503)),
@@ -171,10 +171,10 @@ def test_all_models_failing_report_every_reason(
 
 
 def test_single_model_failure_reads_as_before(
-    fake_gemini: Install,
+    fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
 ):
-    calls = fake_gemini(failure=api_error(503))
+    calls = fake_genai(failure=api_error(503))
     assert post()["source"] == "FALLBACK"
     assert len(calls) == 1
     assert "failed: InternalServerError 503" in caplog.text
@@ -182,10 +182,10 @@ def test_single_model_failure_reads_as_before(
 
 
 def test_repeated_model_names_make_one_call(
-    fake_gemini: Install,
+    fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
 ):
-    calls = fake_gemini(
+    calls = fake_genai(
         models=("model-a", "model-a"),
         failure=api_error(503),
     )
@@ -195,13 +195,13 @@ def test_repeated_model_names_make_one_call(
 
 
 def test_timeout_stops_the_chain(
-    fake_gemini: Install,
+    fake_genai: Install,
     llm_answer: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    monkeypatch.setattr(gemini, "LLM_TIMEOUT", 0.2)
-    calls = fake_gemini(
+    monkeypatch.setattr(genai, "LLM_TIMEOUT", 0.2)
+    calls = fake_genai(
         models=CHAIN,
         by_model={
             "model-a": FakeOutcome(
@@ -217,17 +217,17 @@ def test_timeout_stops_the_chain(
 
 
 def test_low_remaining_budget_skips_next_model(
-    fake_gemini: Install,
+    fake_genai: Install,
     llm_answer: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    assert gemini.FALLBACK_MIN_REMAINING_SECONDS == 3.0
-    monkeypatch.setattr(gemini, "LLM_TIMEOUT", 0.6)
+    assert genai.FALLBACK_MIN_REMAINING_SECONDS == 3.0
+    monkeypatch.setattr(genai, "LLM_TIMEOUT", 0.6)
     monkeypatch.setattr(
-        gemini, "FALLBACK_MIN_REMAINING_SECONDS", 0.5
+        genai, "FALLBACK_MIN_REMAINING_SECONDS", 0.5
     )
-    calls = fake_gemini(
+    calls = fake_genai(
         models=CHAIN,
         by_model={
             "model-a": FakeOutcome(
@@ -244,16 +244,16 @@ def test_low_remaining_budget_skips_next_model(
 
 
 def test_shared_deadline_caps_later_attempt(
-    fake_gemini: Install,
+    fake_genai: Install,
     llm_answer: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    monkeypatch.setattr(gemini, "LLM_TIMEOUT", 0.6)
+    monkeypatch.setattr(genai, "LLM_TIMEOUT", 0.6)
     monkeypatch.setattr(
-        gemini, "FALLBACK_MIN_REMAINING_SECONDS", 0.1
+        genai, "FALLBACK_MIN_REMAINING_SECONDS", 0.1
     )
-    calls = fake_gemini(
+    calls = fake_genai(
         models=CHAIN[:2],
         by_model={
             "model-a": FakeOutcome(
@@ -273,7 +273,7 @@ def test_shared_deadline_caps_later_attempt(
 
 
 def test_number_mismatch_stops_the_chain(
-    fake_gemini: Install,
+    fake_genai: Install,
     llm_answer: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
 ):
@@ -284,7 +284,7 @@ def test_number_mismatch_stops_the_chain(
             "Batasi belanja hingga Rp1.750.001.",
         ],
     }
-    calls = fake_gemini(
+    calls = fake_genai(
         models=CHAIN,
         by_model={
             "model-a": FakeOutcome(answer=bad_answer),
@@ -306,12 +306,12 @@ def test_number_mismatch_stops_the_chain(
     ],
 )
 def test_non_retryable_failure_stops_the_chain(
-    fake_gemini: Install,
+    fake_genai: Install,
     llm_answer: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
     outcome: FakeOutcome,
 ):
-    calls = fake_gemini(
+    calls = fake_genai(
         models=CHAIN,
         by_model={
             "model-a": outcome,
@@ -324,11 +324,11 @@ def test_non_retryable_failure_stops_the_chain(
 
 
 def test_incomplete_interaction_is_not_retryable(
-    fake_gemini: Install,
+    fake_genai: Install,
     llm_answer: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
 ):
-    calls = fake_gemini(
+    calls = fake_genai(
         models=CHAIN,
         by_model={
             "model-a": FakeOutcome(
@@ -346,10 +346,10 @@ def test_incomplete_interaction_is_not_retryable(
 
 
 def test_unexpected_error_logs_the_traceback(
-    fake_gemini: Install,
+    fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
 ):
-    fake_gemini(failure=TypeError("changed signature"))
+    fake_genai(failure=TypeError("changed signature"))
     assert post()["source"] == "FALLBACK"
     (record,) = caplog.records
     assert isinstance(record.exc_info, tuple)
@@ -365,11 +365,11 @@ def test_unexpected_error_logs_the_traceback(
     [api_error(503), TimeoutError(), RuntimeError()],
 )
 def test_expected_failures_log_no_traceback(
-    fake_gemini: Install,
+    fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
     failure: Exception,
 ):
-    fake_gemini(failure=failure)
+    fake_genai(failure=failure)
     assert post()["source"] == "FALLBACK"
     (record,) = caplog.records
     assert record.exc_info is None
@@ -397,23 +397,21 @@ def test_expected_failures_log_no_traceback(
     ],
 )
 def test_request_text_sets_retryable_flag(
-    fake_gemini: Install,
+    fake_genai: Install,
     failure: Exception,
     expected_retryable: bool,
 ):
-    assert not gemini.InsightUnavailable(
-        "default"
-    ).retryable
-    fake_gemini(failure=failure)
+    assert not genai.InsightUnavailable("default").retryable
+    fake_genai(failure=failure)
 
     async def call() -> str:
         deadline = asyncio.get_running_loop().time() + 1.0
-        return await gemini._request_text(
+        return await genai._request_text(
             "fake-key", "fake-model", "{}", deadline
         )
 
     with pytest.raises(
-        gemini.InsightUnavailable
+        genai.InsightUnavailable
     ) as exc_info:
         asyncio.run(call())
     assert exc_info.value.retryable is expected_retryable
@@ -435,10 +433,10 @@ def test_status_code_reads_integers_only(
     attributes: dict[str, object], expected: int | None
 ):
     error = SimpleNamespace(**attributes)
-    assert gemini.status_code(error) == expected  # type: ignore[arg-type]
+    assert genai.status_code(error) == expected  # type: ignore[arg-type]
 
 
 def test_http_deadline_is_the_server_minimum():
-    assert gemini.HTTP_OPTIONS.timeout == 10_000
-    assert gemini.HTTP_OPTIONS.retry_options is not None
-    assert gemini.HTTP_OPTIONS.retry_options.attempts == 1
+    assert genai.HTTP_OPTIONS.timeout == 10_000
+    assert genai.HTTP_OPTIONS.retry_options is not None
+    assert genai.HTTP_OPTIONS.retry_options.attempts == 1

@@ -7,7 +7,7 @@ from typing import Any, Protocol
 
 import pytest
 
-from insight import gemini
+from insight import genai
 
 type Case = tuple[
     int, int, int, int | None, float, int, list[str]
@@ -115,7 +115,7 @@ def no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
         )
 
     monkeypatch.setattr(
-        gemini.genai, "Client", unexpected_client
+        genai.genai, "Client", unexpected_client
     )
 
 
@@ -139,7 +139,7 @@ def llm_answer() -> dict[str, Any]:
 
 
 @pytest.fixture
-def fake_gemini(monkeypatch: pytest.MonkeyPatch) -> Install:
+def fake_genai(monkeypatch: pytest.MonkeyPatch) -> Install:
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
 
     def install(
@@ -195,7 +195,7 @@ def fake_gemini(monkeypatch: pytest.MonkeyPatch) -> Install:
                 )
 
         monkeypatch.setattr(
-            gemini.genai, "Client", FakeClient
+            genai.genai, "Client", FakeClient
         )
         return calls
 

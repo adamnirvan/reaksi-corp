@@ -69,7 +69,7 @@ class InsightUnavailable(Exception):
 
 
 @dataclass(frozen=True, slots=True)
-class GeminiSettings:
+class GenaiSettings:
     api_key: str = field(repr=False)
     models: tuple[str, ...]
 
@@ -205,10 +205,10 @@ def _skip_reason(
     return None
 
 
-async def gemini_insight(
+async def genai_insight(
     payload: InsightRequest,
 ) -> InsightResponse:
-    settings = GeminiSettings.from_env()
+    settings = GenaiSettings.from_env()
     contents = payload.model_dump_json()
     payload_data = payload.model_dump()
     loop = asyncio.get_running_loop()

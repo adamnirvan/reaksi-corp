@@ -4,7 +4,7 @@ from typing import Any, get_args
 import pytest
 from fastapi.testclient import TestClient
 
-from insight import gemini
+from insight import genai
 from insight.schemas import InsightSections, WarningCode
 from insight.wording import WARNINGS
 from main import app
@@ -14,9 +14,9 @@ client = TestClient(app)
 
 
 def test_valid_llm_answer_passes(
-    fake_gemini: Install, llm_answer: dict[str, Any]
+    fake_genai: Install, llm_answer: dict[str, Any]
 ):
-    calls = fake_gemini(answer=llm_answer)
+    calls = fake_genai(answer=llm_answer)
     payload = payload_for("BAHAYA")
     response = client.post("/v1/insights", json=payload)
     assert response.status_code == 200
@@ -38,12 +38,12 @@ def test_valid_llm_answer_passes(
     assert json.loads(request["input"]) == payload
     assert request["store"] is False
     assert request["generation_config"] == {
-        "max_output_tokens": gemini.MAX_OUTPUT_TOKENS,
+        "max_output_tokens": genai.MAX_OUTPUT_TOKENS,
     }
     assert request["response_format"] == {
         "type": "text",
         "mime_type": "application/json",
-        "schema": gemini.RESPONSE_SCHEMA,
+        "schema": genai.RESPONSE_SCHEMA,
     }
     for status in CASES:
         assert (
@@ -53,9 +53,9 @@ def test_valid_llm_answer_passes(
 
 
 def test_response_format_uses_json_schema(
-    fake_gemini: Install, llm_answer: dict[str, Any]
+    fake_genai: Install, llm_answer: dict[str, Any]
 ):
-    calls = fake_gemini(answer=llm_answer)
+    calls = fake_genai(answer=llm_answer)
     response = client.post(
         "/v1/insights", json=payload_for("AMAN")
     )
@@ -67,19 +67,19 @@ def test_response_format_uses_json_schema(
         response_format["mime_type"] == "application/json"
     )
     assert (
-        response_format["schema"] == gemini.RESPONSE_SCHEMA
+        response_format["schema"] == genai.RESPONSE_SCHEMA
     )
 
 
 def test_wrong_number_in_recommendation_falls_back(
-    fake_gemini: Install,
+    fake_genai: Install,
     llm_answer: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
 ):
     llm_answer["recommendations"].append(
         "Batasi pembelian bahan hingga Rp1.750.001."
     )
-    fake_gemini(answer=llm_answer)
+    fake_genai(answer=llm_answer)
     response = client.post(
         "/v1/insights", json=payload_for("BAHAYA")
     )
@@ -89,14 +89,14 @@ def test_wrong_number_in_recommendation_falls_back(
 
 
 def test_timeout_falls_back(
-    fake_gemini: Install,
+    fake_genai: Install,
     llm_answer: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    assert gemini.LLM_TIMEOUT == 10
-    monkeypatch.setattr(gemini, "LLM_TIMEOUT", 0.05)
-    calls = fake_gemini(answer=llm_answer, delay=1)
+    assert genai.LLM_TIMEOUT == 10
+    monkeypatch.setattr(genai, "LLM_TIMEOUT", 0.05)
+    calls = fake_genai(answer=llm_answer, delay=1)
     response = client.post(
         "/v1/insights", json=payload_for("BAHAYA")
     )
@@ -145,9 +145,9 @@ def test_missing_configuration_falls_back(
     ],
 )
 def test_schema_or_sdk_failure_falls_back(
-    fake_gemini: Install, answer: object, failure: Exception
+    fake_genai: Install, answer: object, failure: Exception
 ):
-    fake_gemini(answer=answer, failure=failure)
+    fake_genai(answer=answer, failure=failure)
     response = client.post(
         "/v1/insights", json=payload_for("AMAN")
     )
@@ -164,12 +164,12 @@ def test_warnings_cover_all_warning_codes():
 def test_system_prompt_includes_all_warnings():
     for code, sentence in WARNINGS.items():
         assert (
-            f"- {code}: {sentence}" in gemini.SYSTEM_PROMPT
+            f"- {code}: {sentence}" in genai.SYSTEM_PROMPT
         )
 
 
 def test_settings_repr_hides_api_key():
-    settings = gemini.GeminiSettings(
+    settings = genai.GenaiSettings(
         api_key="secret-value", models=("fake-model",)
     )
     assert "secret-value" not in repr(settings)
