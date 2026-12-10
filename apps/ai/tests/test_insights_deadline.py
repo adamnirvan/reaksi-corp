@@ -1,16 +1,21 @@
-from typing import Any
+import asyncio
+from typing import Any, Self
 
 import pytest
 
-from insight import config
+from insight import config, genai
+from insight.schemas import InsightRequest
 from tests.conftest import (
     FakeOutcome,
     Install,
     api_error,
+    payload_for,
     post_insights,
 )
 
 _MODEL_CHAIN = ("model-a", "model-b", "model-c")
+_CANCEL_AFTER_SECONDS = 0.1
+_PENDING_CALL_SECONDS = 5.0
 
 
 def test_insights_model_chain_timeout(
@@ -89,3 +94,53 @@ def test_insights_shared_deadline(
         "failed: InternalServerError 503; fallback failed:"
         " TimeoutError" in caplog.text
     )
+
+
+def test_ask_genai_cancellation_closes_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
+    monkeypatch.setenv("GEMINI_MODELS", "model-a,model-b")
+    events: list[str] = []
+
+    class PendingClient:
+        def __init__(self, **_kwargs: Any) -> None:
+            self.aio = self
+            self.interactions = self
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            events.append("closed")
+
+        async def __aenter__(self) -> Self:
+            return self
+
+        async def __aexit__(self, *_: object) -> None:
+            events.append("async closed")
+
+        async def create(self, **kwargs: Any) -> None:
+            events.append(f"create {kwargs['model']}")
+            await asyncio.sleep(_PENDING_CALL_SECONDS)
+
+    monkeypatch.setattr(
+        genai.genai, "Client", PendingClient
+    )
+    payload = InsightRequest.model_validate(
+        payload_for("BAHAYA")
+    )
+
+    async def cancel_midway() -> None:
+        task = asyncio.create_task(genai.ask_genai(payload))
+        await asyncio.sleep(_CANCEL_AFTER_SECONDS)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(cancel_midway())
+    assert events == [
+        "create model-a",
+        "async closed",
+        "closed",
+    ]
