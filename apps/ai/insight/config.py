@@ -4,6 +4,8 @@ from typing import Self
 
 from google.genai import types
 
+from insight.errors import GenaiError
+
 LLM_TIMEOUT_SECONDS = 10.0
 MIN_SERVER_DEADLINE_MS = 10_000
 FALLBACK_MIN_REMAINING_SECONDS = 3.0
@@ -15,19 +17,6 @@ HTTP_OPTIONS = types.HttpOptions(
     timeout=MIN_SERVER_DEADLINE_MS,
     retry_options=types.HttpRetryOptions(attempts=1),
 )
-
-
-class GenaiError(Exception):
-    def __init__(
-        self,
-        message: str,
-        *,
-        retryable: bool = False,
-        unexpected: bool = False,
-    ) -> None:
-        super().__init__(message)
-        self.retryable = retryable
-        self.unexpected = unexpected
 
 
 @dataclass(frozen=True, slots=True)

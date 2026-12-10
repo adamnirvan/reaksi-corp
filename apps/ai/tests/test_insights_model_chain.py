@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from google.genai import _interactions
 
 from insight import config, genai
+from insight.errors import GenaiError
 from main import app
 from tests.conftest import (
     FakeOutcome,
@@ -71,7 +72,7 @@ def test_from_env_missing_models(
     if raw is not None:
         monkeypatch.setenv("GEMINI_MODELS", raw)
     with pytest.raises(
-        config.GenaiError,
+        GenaiError,
         match=r"missing settings: GEMINI_MODELS$",
     ):
         config.GenaiSettings.from_env()
@@ -79,7 +80,7 @@ def test_from_env_missing_models(
 
 def test_from_env_missing_key_and_models():
     with pytest.raises(
-        config.GenaiError,
+        GenaiError,
         match="GEMINI_API_KEY, GEMINI_MODELS",
     ):
         config.GenaiSettings.from_env()
@@ -403,7 +404,7 @@ def test_call_api_sets_retryable_flag(
     failure: Exception,
     expected_retryable: bool,
 ):
-    assert not config.GenaiError("default").retryable
+    assert not GenaiError("default").retryable
     fake_genai(failure=failure)
 
     async def call() -> str:
@@ -412,7 +413,7 @@ def test_call_api_sets_retryable_flag(
             "fake-key", "fake-model", "{}", deadline
         )
 
-    with pytest.raises(config.GenaiError) as exc_info:
+    with pytest.raises(GenaiError) as exc_info:
         asyncio.run(call())
     assert exc_info.value.retryable is expected_retryable
 

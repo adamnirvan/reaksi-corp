@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter
 
 from common import ErrorResponse
-from insight.config import GenaiError
+from insight.errors import GenaiError
 from insight.fallback import fallback_sections
 from insight.genai import ask_genai
 from insight.schemas import InsightRequest, InsightResponse

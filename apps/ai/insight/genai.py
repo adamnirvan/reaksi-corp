@@ -12,6 +12,7 @@ if TYPE_CHECKING:
     from google.genai.interactions import Model
 
 from insight import config
+from insight.errors import GenaiError
 from insight.numbers import numbers_match
 from insight.schemas import (
     InsightRequest,
@@ -93,7 +94,7 @@ async def _call_api(
                         )
                     )
     except Exception as error:
-        raise config.GenaiError(
+        raise GenaiError(
             f"failed: {error_label(error)}",
             retryable=(
                 status_code(error)
@@ -102,9 +103,7 @@ async def _call_api(
             unexpected=isinstance(error, BUG_ERRORS),
         ) from error
     if interaction.status != "completed":
-        raise config.GenaiError(
-            f"status: {interaction.status}"
-        )
+        raise GenaiError(f"status: {interaction.status}")
     return interaction.output_text or ""
 
 
@@ -123,12 +122,12 @@ async def _ask_model(
             output_text
         )
     except ValidationError as error:
-        raise config.GenaiError(
+        raise GenaiError(
             f"failed: {error_label(error)}"
         ) from error
     text = sections.display_text()
     if not numbers_match(text, data):
-        raise config.GenaiError("number mismatch")
+        raise GenaiError("number mismatch")
     return InsightResponse(
         source="LLM",
         sections=sections,
@@ -138,7 +137,7 @@ async def _ask_model(
 
 
 def _skip_reason(
-    error: config.GenaiError, remaining: float
+    error: GenaiError, remaining: float
 ) -> str | None:
     if not error.retryable:
         return "not retryable"
@@ -158,7 +157,7 @@ async def ask_genai(
     data = payload.model_dump()
     loop = asyncio.get_running_loop()
     deadline = loop.time() + config.LLM_TIMEOUT_SECONDS
-    errors: list[config.GenaiError] = []
+    errors: list[GenaiError] = []
     skipped: str | None = None
     for index, model in enumerate(settings.models):
         try:
@@ -169,7 +168,7 @@ async def ask_genai(
                 data,
                 deadline,
             )
-        except config.GenaiError as error:
+        except GenaiError as error:
             errors.append(error)
         if index + 1 == len(settings.models):
             break
@@ -184,6 +183,6 @@ async def ask_genai(
     ]
     if skipped is not None:
         parts.append(f"fallback skipped: {skipped}")
-    raise config.GenaiError(
+    raise GenaiError(
         "; ".join(parts), unexpected=errors[-1].unexpected
     ) from errors[-1]
