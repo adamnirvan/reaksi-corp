@@ -106,8 +106,7 @@ class InsightRequest(ContractModel):
             and value < info.data["periodStart"]
         ):
             raise ValueError(
-                "periodEnd harus sama dengan atau"
-                " setelah periodStart"
+                "periodEnd must be on or after periodStart"
             )
         return value
 
@@ -121,7 +120,7 @@ class InsightRequest(ContractModel):
             and value > info.data["totalDays"]
         ):
             raise ValueError(
-                "dayIndex tidak boleh melebihi totalDays"
+                "dayIndex must not exceed totalDays"
             )
         return value
 

@@ -90,7 +90,7 @@ def test_insights_body_size_boundary() -> None:
     assert response.json() == {
         "error": {
             "code": "INVALID_INPUT",
-            "message": "Badan permintaan terlalu besar",
+            "message": "Request body is too large",
             "field": "body",
         }
     }

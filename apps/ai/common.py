@@ -16,9 +16,7 @@ def validate_money(value: object) -> int | float:
         type(value) is float and isfinite(value)
     ):
         return value
-    raise ValueError(
-        "Nominal harus berupa angka yang valid"
-    )
+    raise ValueError("Amount must be a valid number")
 
 
 NonBlank = Annotated[

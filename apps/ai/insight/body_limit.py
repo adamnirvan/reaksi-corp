@@ -39,7 +39,7 @@ class RequestBodyLimit:
                     raise HTTPException(
                         status_code=413,
                         detail=(
-                            "Badan permintaan terlalu besar"
+                            "Request body is too large"
                         ),
                     )
             return message
