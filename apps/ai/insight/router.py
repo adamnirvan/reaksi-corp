@@ -5,7 +5,7 @@ from fastapi import APIRouter
 from common import ErrorResponse
 from insight.fallback import fallback_sections
 from insight.genai import (
-    InsightUnavailable,
+    GenaiError,
     ask_genai,
 )
 from insight.schemas import InsightRequest, InsightResponse
@@ -27,7 +27,7 @@ async def insights(
 ) -> InsightResponse:
     try:
         return await ask_genai(payload)
-    except InsightUnavailable as error:
+    except GenaiError as error:
         logger.warning(
             "Gemini insight unavailable: %s",
             error,

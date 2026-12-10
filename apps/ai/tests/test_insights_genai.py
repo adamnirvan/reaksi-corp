@@ -94,8 +94,8 @@ def test_timeout_falls_back(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    assert genai.LLM_TIMEOUT == 10
-    monkeypatch.setattr(genai, "LLM_TIMEOUT", 0.05)
+    assert genai.LLM_TIMEOUT_SECONDS == 10
+    monkeypatch.setattr(genai, "LLM_TIMEOUT_SECONDS", 0.05)
     calls = fake_genai(answer=llm_answer, delay=1)
     response = client.post(
         "/v1/insights", json=payload_for("BAHAYA")

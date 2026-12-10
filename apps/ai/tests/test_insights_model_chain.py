@@ -1,5 +1,4 @@
 import asyncio
-from types import SimpleNamespace
 from typing import Any
 
 import httpx2
@@ -72,7 +71,7 @@ def test_settings_without_models_are_missing(
     if raw is not None:
         monkeypatch.setenv("GEMINI_MODELS", raw)
     with pytest.raises(
-        genai.InsightUnavailable,
+        genai.GenaiError,
         match=r"missing settings: GEMINI_MODELS$",
     ):
         genai.GenaiSettings.from_env()
@@ -80,7 +79,7 @@ def test_settings_without_models_are_missing(
 
 def test_missing_key_and_models_are_listed_together():
     with pytest.raises(
-        genai.InsightUnavailable,
+        genai.GenaiError,
         match="GEMINI_API_KEY, GEMINI_MODELS",
     ):
         genai.GenaiSettings.from_env()
@@ -200,7 +199,7 @@ def test_timeout_stops_the_chain(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    monkeypatch.setattr(genai, "LLM_TIMEOUT", 0.2)
+    monkeypatch.setattr(genai, "LLM_TIMEOUT_SECONDS", 0.2)
     calls = fake_genai(
         models=CHAIN,
         by_model={
@@ -223,7 +222,7 @@ def test_low_remaining_budget_skips_next_model(
     caplog: pytest.LogCaptureFixture,
 ):
     assert genai.FALLBACK_MIN_REMAINING_SECONDS == 3.0
-    monkeypatch.setattr(genai, "LLM_TIMEOUT", 0.6)
+    monkeypatch.setattr(genai, "LLM_TIMEOUT_SECONDS", 0.6)
     monkeypatch.setattr(
         genai, "FALLBACK_MIN_REMAINING_SECONDS", 0.5
     )
@@ -249,7 +248,7 @@ def test_shared_deadline_caps_later_attempt(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    monkeypatch.setattr(genai, "LLM_TIMEOUT", 0.6)
+    monkeypatch.setattr(genai, "LLM_TIMEOUT_SECONDS", 0.6)
     monkeypatch.setattr(
         genai, "FALLBACK_MIN_REMAINING_SECONDS", 0.1
     )
@@ -401,7 +400,7 @@ def test_call_api_sets_retryable_flag(
     failure: Exception,
     expected_retryable: bool,
 ):
-    assert not genai.InsightUnavailable("default").retryable
+    assert not genai.GenaiError("default").retryable
     fake_genai(failure=failure)
 
     async def call() -> str:
@@ -410,9 +409,7 @@ def test_call_api_sets_retryable_flag(
             "fake-key", "fake-model", "{}", deadline
         )
 
-    with pytest.raises(
-        genai.InsightUnavailable
-    ) as exc_info:
+    with pytest.raises(genai.GenaiError) as exc_info:
         asyncio.run(call())
     assert exc_info.value.retryable is expected_retryable
 
@@ -432,8 +429,10 @@ def test_call_api_sets_retryable_flag(
 def test_status_code_reads_integers_only(
     attributes: dict[str, object], expected: int | None
 ):
-    error = SimpleNamespace(**attributes)
-    assert genai.status_code(error) == expected  # type: ignore[arg-type]
+    error = Exception()
+    for name, value in attributes.items():
+        setattr(error, name, value)
+    assert genai.status_code(error) == expected
 
 
 def test_http_deadline_is_the_server_minimum():

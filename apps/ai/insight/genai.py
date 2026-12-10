@@ -22,7 +22,7 @@ from insight.schemas import (
 )
 from insight.wording import WARNINGS
 
-LLM_TIMEOUT = 10.0
+LLM_TIMEOUT_SECONDS = 10.0
 MIN_SERVER_DEADLINE_MS = 10_000
 FALLBACK_MIN_REMAINING_SECONDS = 3.0
 MAX_OUTPUT_TOKENS = 2048
@@ -55,7 +55,7 @@ SYSTEM_PROMPT = Template(
 )
 
 
-class InsightUnavailable(Exception):
+class GenaiError(Exception):
     def __init__(
         self,
         message: str,
@@ -92,7 +92,7 @@ class GenaiSettings:
             if not value
         ]
         if missing:
-            raise InsightUnavailable(
+            raise GenaiError(
                 f"missing settings: {', '.join(missing)}"
             )
         return cls(api_key=api_key, models=models)
@@ -149,7 +149,7 @@ async def _call_api(
                         )
                     )
     except Exception as error:
-        raise InsightUnavailable(
+        raise GenaiError(
             f"failed: {error_label(error)}",
             retryable=(
                 status_code(error) in FALLBACK_STATUS_CODES
@@ -157,9 +157,7 @@ async def _call_api(
             unexpected=isinstance(error, BUG_ERRORS),
         ) from error
     if interaction.status != "completed":
-        raise InsightUnavailable(
-            f"status: {interaction.status}"
-        )
+        raise GenaiError(f"status: {interaction.status}")
     return interaction.output_text or ""
 
 
@@ -174,12 +172,12 @@ async def _ask_model(
     try:
         sections = InsightSections.model_validate_json(raw)
     except ValidationError as error:
-        raise InsightUnavailable(
+        raise GenaiError(
             f"failed: {error_label(error)}"
         ) from error
     text = sections.display_text()
     if not numbers_match(text, data):
-        raise InsightUnavailable("number mismatch")
+        raise GenaiError("number mismatch")
     return InsightResponse(
         source="LLM",
         sections=sections,
@@ -189,7 +187,7 @@ async def _ask_model(
 
 
 def _skip_reason(
-    error: InsightUnavailable, remaining: float
+    error: GenaiError, remaining: float
 ) -> str | None:
     if not error.retryable:
         return "not retryable"
@@ -208,8 +206,8 @@ async def ask_genai(
     body = payload.model_dump_json()
     data = payload.model_dump()
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + LLM_TIMEOUT
-    errors: list[InsightUnavailable] = []
+    deadline = loop.time() + LLM_TIMEOUT_SECONDS
+    errors: list[GenaiError] = []
     skipped: str | None = None
     for index, model in enumerate(settings.models):
         try:
@@ -220,7 +218,7 @@ async def ask_genai(
                 data,
                 deadline,
             )
-        except InsightUnavailable as error:
+        except GenaiError as error:
             errors.append(error)
         if index + 1 == len(settings.models):
             break
@@ -235,6 +233,6 @@ async def ask_genai(
     ]
     if skipped is not None:
         parts.append(f"fallback skipped: {skipped}")
-    raise InsightUnavailable(
+    raise GenaiError(
         "; ".join(parts), unexpected=errors[-1].unexpected
     ) from errors[-1]
