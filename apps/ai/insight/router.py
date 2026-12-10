@@ -11,15 +11,14 @@ from insight.genai import (
 from insight.schemas import InsightRequest, InsightResponse
 
 logger = logging.getLogger(__name__)
-router = APIRouter()
+router = APIRouter(prefix="/v1", tags=["insights"])
 
 
 @router.post(
-    "/v1/insights",
+    "/insights",
     responses={
-        422: {
-            "model": ErrorResponse,
-        }
+        413: {"model": ErrorResponse},
+        422: {"model": ErrorResponse},
     },
 )
 async def insights(

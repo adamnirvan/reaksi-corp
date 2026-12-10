@@ -1,3 +1,5 @@
+from typing import Literal
+
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import (
     http_exception_handler,
@@ -8,15 +10,21 @@ from starlette.exceptions import (
     HTTPException as StarletteHTTPException,
 )
 
-from common import ApiError, ErrorResponse
+from common import ApiError, ContractModel, ErrorResponse
+from insight.body_limit import RequestBodyLimit
 from insight.router import router as insight_router
 
 app = FastAPI(title="Artificial Intelligence Services")
+app.add_middleware(RequestBodyLimit)
 app.include_router(insight_router)
 
 
+class HealthResponse(ContractModel):
+    status: Literal["ok"]
+
+
 def invalid_input_response(
-    message: str, field: str
+    message: str, field: str, *, status_code: int = 422
 ) -> JSONResponse:
     response = ErrorResponse(
         error=ApiError(
@@ -26,7 +34,7 @@ def invalid_input_response(
         )
     )
     return JSONResponse(
-        status_code=422,
+        status_code=status_code,
         content=response.model_dump(),
     )
 
@@ -54,9 +62,13 @@ async def unreadable_body(
 ) -> Response:
     if exc.status_code == 400:
         return invalid_input_response(exc.detail, "body")
+    if exc.status_code == 413:
+        return invalid_input_response(
+            exc.detail, "body", status_code=413
+        )
     return await http_exception_handler(request, exc)
 
 
 @app.get("/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok"}
+async def health() -> HealthResponse:
+    return HealthResponse(status="ok")
