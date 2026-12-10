@@ -1,3 +1,4 @@
+import asyncio
 from typing import Any
 
 import pytest
@@ -171,6 +172,7 @@ def test_503_with_low_remaining_budget_skips_fallback(
     assert response.json()["source"] == "FALLBACK"
     assert "failed: ServerError 503" in caplog.text
     assert "fallback skipped:" in caplog.text
+    assert "remaining" in caplog.text
 
 
 def test_no_fallback_configured_makes_one_call(
@@ -302,7 +304,7 @@ def test_shared_deadline_caps_fallback_attempt(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ):
-    monkeypatch.setattr(gemini, "LLM_TIMEOUT", 0.15)
+    monkeypatch.setattr(gemini, "LLM_TIMEOUT", 0.30)
     monkeypatch.setattr(
         gemini, "FALLBACK_MIN_REMAINING_SECONDS", 0.05
     )
@@ -311,10 +313,10 @@ def test_shared_deadline_caps_fallback_attempt(
         by_model={
             "fake-model": FakeOutcome(
                 failure=errors.ServerError(503, {}),
-                delay=0.03,
+                delay=0.14,
             ),
             "fallback-model": FakeOutcome(
-                answer=llm_answer, delay=0.5
+                answer=llm_answer, delay=0.22
             ),
         },
     )
@@ -322,9 +324,50 @@ def test_shared_deadline_caps_fallback_attempt(
         "/v1/insights", json=payload_for("BAHAYA")
     )
     assert len(calls) == 2
+    assert calls[1][0]["http_options"].timeout < int(
+        gemini.LLM_TIMEOUT * 1000
+    )
     assert response.status_code == 200
     assert response.json()["source"] == "FALLBACK"
     assert (
         "failed: ServerError 503; fallback failed:"
         " TimeoutError" in caplog.text
     )
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected_retryable"),
+    [
+        (errors.ServerError(503, {}), True),
+        (errors.ClientError(404, {}), True),
+        (errors.ServerError(504, {}), False),
+        (errors.ClientError(400, {}), False),
+        (RuntimeError(), False),
+        (TimeoutError(), False),
+    ],
+)
+def test_request_text_sets_retryable_flag(
+    fake_gemini: Install,
+    failure: Exception,
+    expected_retryable: bool,
+):
+    assert not gemini.InsightUnavailable(
+        "default"
+    ).retryable
+    fake_gemini(failure=failure)
+
+    async def call() -> str:
+        deadline = asyncio.get_running_loop().time() + 1.0
+        return await gemini._request_text(
+            "fake-key",
+            "fake-model",
+            "{}",
+            deadline,
+            1.0,
+        )
+
+    with pytest.raises(
+        gemini.InsightUnavailable
+    ) as exc_info:
+        asyncio.run(call())
+    assert exc_info.value.retryable is expected_retryable
