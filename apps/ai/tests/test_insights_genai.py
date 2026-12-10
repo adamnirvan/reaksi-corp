@@ -13,7 +13,7 @@ from tests.conftest import CASES, Install, payload_for
 client = TestClient(app)
 
 
-def test_valid_llm_answer_passes(
+def test_insights_valid_llm_answer(
     fake_genai: Install, llm_answer: dict[str, Any]
 ):
     calls = fake_genai(answer=llm_answer)
@@ -52,7 +52,7 @@ def test_valid_llm_answer_passes(
         )
 
 
-def test_response_format_uses_json_schema(
+def test_insights_response_format_schema(
     fake_genai: Install, llm_answer: dict[str, Any]
 ):
     calls = fake_genai(answer=llm_answer)
@@ -71,7 +71,7 @@ def test_response_format_uses_json_schema(
     )
 
 
-def test_wrong_number_in_recommendation_falls_back(
+def test_insights_wrong_recommendation_number(
     fake_genai: Install,
     llm_answer: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
@@ -88,7 +88,7 @@ def test_wrong_number_in_recommendation_falls_back(
     assert "number mismatch" in caplog.text
 
 
-def test_timeout_falls_back(
+def test_insights_timeout(
     fake_genai: Install,
     llm_answer: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
@@ -109,7 +109,7 @@ def test_timeout_falls_back(
 @pytest.mark.parametrize(
     "missing", ["GEMINI_API_KEY", "GEMINI_MODELS"]
 )
-def test_missing_configuration_falls_back(
+def test_insights_missing_configuration(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     missing: str,
@@ -144,7 +144,7 @@ def test_missing_configuration_falls_back(
         (None, RuntimeError()),
     ],
 )
-def test_schema_or_sdk_failure_falls_back(
+def test_insights_schema_or_sdk_failure(
     fake_genai: Install, answer: object, failure: Exception
 ):
     fake_genai(answer=answer, failure=failure)
@@ -168,7 +168,7 @@ def test_system_prompt_includes_all_warnings():
         )
 
 
-def test_settings_repr_hides_api_key():
+def test_genai_settings_repr_hides_api_key():
     settings = genai.GenaiSettings(
         api_key="secret-value", models=("fake-model",)
     )

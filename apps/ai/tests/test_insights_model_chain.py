@@ -16,10 +16,10 @@ from tests.conftest import (
 
 client = TestClient(app)
 
-CHAIN = ("model-a", "model-b", "model-c")
+_MODEL_CHAIN = ("model-a", "model-b", "model-c")
 
 
-def api_error(status_code: int) -> _interactions.APIError:
+def _api_error(status_code: int) -> _interactions.APIError:
     response = httpx2.Response(
         status_code,
         request=httpx2.Request(
@@ -34,7 +34,7 @@ def api_error(status_code: int) -> _interactions.APIError:
     )
 
 
-def post() -> dict[str, Any]:
+def _post_insights() -> dict[str, Any]:
     response = client.post(
         "/v1/insights", json=payload_for("BAHAYA")
     )
@@ -52,7 +52,7 @@ def post() -> dict[str, Any]:
         ("b,a,b,a", ("b", "a")),
     ],
 )
-def test_settings_parse_models(
+def test_from_env_model_names(
     monkeypatch: pytest.MonkeyPatch,
     raw: str,
     expected: tuple[str, ...],
@@ -64,7 +64,7 @@ def test_settings_parse_models(
 
 
 @pytest.mark.parametrize("raw", [None, "", " , ,"])
-def test_settings_without_models_are_missing(
+def test_from_env_missing_models(
     monkeypatch: pytest.MonkeyPatch, raw: str | None
 ):
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
@@ -77,7 +77,7 @@ def test_settings_without_models_are_missing(
         genai.GenaiSettings.from_env()
 
 
-def test_missing_key_and_models_are_listed_together():
+def test_from_env_missing_key_and_models():
     with pytest.raises(
         genai.GenaiError,
         match="GEMINI_API_KEY, GEMINI_MODELS",
@@ -85,38 +85,41 @@ def test_missing_key_and_models_are_listed_together():
         genai.GenaiSettings.from_env()
 
 
-def test_first_model_answers_with_one_call(
+def test_insights_first_model_succeeds(
     fake_genai: Install, llm_answer: dict[str, Any]
 ):
     calls = fake_genai(
-        models=CHAIN,
+        models=_MODEL_CHAIN,
         by_model={
             "model-a": FakeOutcome(answer=llm_answer)
         },
     )
-    body = post()
+    body = _post_insights()
     assert body["source"] == "LLM"
     assert body["model"] == "model-a"
     assert len(calls) == 1
 
 
-def test_third_model_answers_after_503_and_404(
+def test_insights_third_model_succeeds(
     fake_genai: Install, llm_answer: dict[str, Any]
 ):
     calls = fake_genai(
-        models=CHAIN,
+        models=_MODEL_CHAIN,
         by_model={
             "model-a": FakeOutcome(
-                failure=api_error(503), delay=0.1
+                failure=_api_error(503), delay=0.1
             ),
-            "model-b": FakeOutcome(failure=api_error(404)),
+            "model-b": FakeOutcome(failure=_api_error(404)),
             "model-c": FakeOutcome(answer=llm_answer),
         },
     )
-    body = post()
+    body = _post_insights()
     assert body["source"] == "LLM"
     assert body["model"] == "model-c"
-    assert [req["model"] for _, req in calls] == list(CHAIN)
+    called_models = [
+        request["model"] for _, request in calls
+    ]
+    assert called_models == list(_MODEL_CHAIN)
     for options, request in calls:
         http = options["http_options"]
         assert http.timeout == 10_000
@@ -127,37 +130,37 @@ def test_third_model_answers_after_503_and_404(
 @pytest.mark.parametrize(
     "status_code", [404, 429, 500, 502, 503, 529]
 )
-def test_next_model_answers_on_retryable_status(
+def test_insights_retryable_status(
     fake_genai: Install,
     llm_answer: dict[str, Any],
     status_code: int,
 ):
     calls = fake_genai(
-        models=CHAIN[:2],
+        models=_MODEL_CHAIN[:2],
         by_model={
             "model-a": FakeOutcome(
-                failure=api_error(status_code)
+                failure=_api_error(status_code)
             ),
             "model-b": FakeOutcome(answer=llm_answer),
         },
     )
-    assert post()["model"] == "model-b"
+    assert _post_insights()["model"] == "model-b"
     assert len(calls) == 2
 
 
-def test_all_models_failing_report_every_reason(
+def test_insights_all_models_fail(
     fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
 ):
     calls = fake_genai(
-        models=CHAIN,
+        models=_MODEL_CHAIN,
         by_model={
-            "model-a": FakeOutcome(failure=api_error(503)),
-            "model-b": FakeOutcome(failure=api_error(404)),
-            "model-c": FakeOutcome(failure=api_error(529)),
+            "model-a": FakeOutcome(failure=_api_error(503)),
+            "model-b": FakeOutcome(failure=_api_error(404)),
+            "model-c": FakeOutcome(failure=_api_error(529)),
         },
     )
-    body = post()
+    body = _post_insights()
     assert len(calls) == 3
     assert body["source"] == "FALLBACK"
     assert body["model"] is None
@@ -169,31 +172,31 @@ def test_all_models_failing_report_every_reason(
     assert "529" in caplog.text
 
 
-def test_single_model_failure_reads_as_before(
+def test_insights_single_model_fails(
     fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
 ):
-    calls = fake_genai(failure=api_error(503))
-    assert post()["source"] == "FALLBACK"
+    calls = fake_genai(failure=_api_error(503))
+    assert _post_insights()["source"] == "FALLBACK"
     assert len(calls) == 1
     assert "failed: InternalServerError 503" in caplog.text
     assert "fallback" not in caplog.text.lower()
 
 
-def test_repeated_model_names_make_one_call(
+def test_insights_repeated_model_names(
     fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
 ):
     calls = fake_genai(
         models=("model-a", "model-a"),
-        failure=api_error(503),
+        failure=_api_error(503),
     )
-    assert post()["source"] == "FALLBACK"
+    assert _post_insights()["source"] == "FALLBACK"
     assert len(calls) == 1
     assert "fallback" not in caplog.text.lower()
 
 
-def test_timeout_stops_the_chain(
+def test_insights_model_chain_timeout(
     fake_genai: Install,
     llm_answer: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
@@ -201,7 +204,7 @@ def test_timeout_stops_the_chain(
 ):
     monkeypatch.setattr(genai, "LLM_TIMEOUT_SECONDS", 0.2)
     calls = fake_genai(
-        models=CHAIN,
+        models=_MODEL_CHAIN,
         by_model={
             "model-a": FakeOutcome(
                 answer=llm_answer, delay=1
@@ -209,13 +212,13 @@ def test_timeout_stops_the_chain(
             "model-b": FakeOutcome(answer=llm_answer),
         },
     )
-    assert post()["source"] == "FALLBACK"
+    assert _post_insights()["source"] == "FALLBACK"
     assert len(calls) == 1
     assert "failed: TimeoutError" in caplog.text
     assert "fallback skipped: not retryable" in caplog.text
 
 
-def test_low_remaining_budget_skips_next_model(
+def test_insights_low_remaining_time(
     fake_genai: Install,
     llm_answer: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
@@ -227,22 +230,22 @@ def test_low_remaining_budget_skips_next_model(
         genai, "FALLBACK_MIN_REMAINING_SECONDS", 0.5
     )
     calls = fake_genai(
-        models=CHAIN,
+        models=_MODEL_CHAIN,
         by_model={
             "model-a": FakeOutcome(
-                failure=api_error(503), delay=0.2
+                failure=_api_error(503), delay=0.2
             ),
             "model-b": FakeOutcome(answer=llm_answer),
         },
     )
-    assert post()["source"] == "FALLBACK"
+    assert _post_insights()["source"] == "FALLBACK"
     assert len(calls) == 1
     assert "failed: InternalServerError 503" in caplog.text
     assert "fallback skipped:" in caplog.text
     assert "s remaining" in caplog.text
 
 
-def test_shared_deadline_caps_later_attempt(
+def test_insights_shared_deadline(
     fake_genai: Install,
     llm_answer: dict[str, Any],
     monkeypatch: pytest.MonkeyPatch,
@@ -253,17 +256,17 @@ def test_shared_deadline_caps_later_attempt(
         genai, "FALLBACK_MIN_REMAINING_SECONDS", 0.1
     )
     calls = fake_genai(
-        models=CHAIN[:2],
+        models=_MODEL_CHAIN[:2],
         by_model={
             "model-a": FakeOutcome(
-                failure=api_error(503), delay=0.3
+                failure=_api_error(503), delay=0.3
             ),
             "model-b": FakeOutcome(
                 answer=llm_answer, delay=0.5
             ),
         },
     )
-    assert post()["source"] == "FALLBACK"
+    assert _post_insights()["source"] == "FALLBACK"
     assert len(calls) == 2
     assert (
         "failed: InternalServerError 503; fallback failed:"
@@ -271,7 +274,7 @@ def test_shared_deadline_caps_later_attempt(
     )
 
 
-def test_number_mismatch_stops_the_chain(
+def test_insights_number_mismatch_stops_chain(
     fake_genai: Install,
     llm_answer: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
@@ -284,13 +287,13 @@ def test_number_mismatch_stops_the_chain(
         ],
     }
     calls = fake_genai(
-        models=CHAIN,
+        models=_MODEL_CHAIN,
         by_model={
             "model-a": FakeOutcome(answer=bad_answer),
             "model-b": FakeOutcome(answer=llm_answer),
         },
     )
-    assert post()["source"] == "FALLBACK"
+    assert _post_insights()["source"] == "FALLBACK"
     assert len(calls) == 1
     assert "number mismatch" in caplog.text
     assert "fallback skipped: not retryable" in caplog.text
@@ -299,36 +302,36 @@ def test_number_mismatch_stops_the_chain(
 @pytest.mark.parametrize(
     "outcome",
     [
-        FakeOutcome(failure=api_error(504)),
-        FakeOutcome(failure=api_error(400)),
+        FakeOutcome(failure=_api_error(504)),
+        FakeOutcome(failure=_api_error(400)),
         FakeOutcome(answer={"periodSummary": "Ringkasan"}),
     ],
 )
-def test_non_retryable_failure_stops_the_chain(
+def test_insights_non_retryable_failure(
     fake_genai: Install,
     llm_answer: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
     outcome: FakeOutcome,
 ):
     calls = fake_genai(
-        models=CHAIN,
+        models=_MODEL_CHAIN,
         by_model={
             "model-a": outcome,
             "model-b": FakeOutcome(answer=llm_answer),
         },
     )
-    assert post()["source"] == "FALLBACK"
+    assert _post_insights()["source"] == "FALLBACK"
     assert len(calls) == 1
     assert "fallback skipped: not retryable" in caplog.text
 
 
-def test_incomplete_interaction_is_not_retryable(
+def test_insights_incomplete_interaction(
     fake_genai: Install,
     llm_answer: dict[str, Any],
     caplog: pytest.LogCaptureFixture,
 ):
     calls = fake_genai(
-        models=CHAIN,
+        models=_MODEL_CHAIN,
         by_model={
             "model-a": FakeOutcome(
                 answer=llm_answer, status="incomplete"
@@ -336,7 +339,7 @@ def test_incomplete_interaction_is_not_retryable(
             "model-b": FakeOutcome(answer=llm_answer),
         },
     )
-    assert post()["source"] == "FALLBACK"
+    assert _post_insights()["source"] == "FALLBACK"
     assert len(calls) == 1
     assert (
         "status: incomplete; fallback skipped:"
@@ -344,12 +347,12 @@ def test_incomplete_interaction_is_not_retryable(
     )
 
 
-def test_unexpected_error_logs_the_traceback(
+def test_insights_unexpected_error_traceback(
     fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
 ):
     fake_genai(failure=TypeError("changed signature"))
-    assert post()["source"] == "FALLBACK"
+    assert _post_insights()["source"] == "FALLBACK"
     (record,) = caplog.records
     assert isinstance(record.exc_info, tuple)
     final = record.exc_info[1]
@@ -361,15 +364,15 @@ def test_unexpected_error_logs_the_traceback(
 
 @pytest.mark.parametrize(
     "failure",
-    [api_error(503), TimeoutError(), RuntimeError()],
+    [_api_error(503), TimeoutError(), RuntimeError()],
 )
-def test_expected_failures_log_no_traceback(
+def test_insights_expected_failure_logging(
     fake_genai: Install,
     caplog: pytest.LogCaptureFixture,
     failure: Exception,
 ):
     fake_genai(failure=failure)
-    assert post()["source"] == "FALLBACK"
+    assert _post_insights()["source"] == "FALLBACK"
     (record,) = caplog.records
     assert record.exc_info is None
 
@@ -377,12 +380,12 @@ def test_expected_failures_log_no_traceback(
 @pytest.mark.parametrize(
     ("failure", "expected_retryable"),
     [
-        (api_error(503), True),
-        (api_error(404), True),
-        (api_error(429), True),
-        (api_error(529), True),
-        (api_error(504), False),
-        (api_error(400), False),
+        (_api_error(503), True),
+        (_api_error(404), True),
+        (_api_error(429), True),
+        (_api_error(529), True),
+        (_api_error(504), False),
+        (_api_error(400), False),
         (
             _interactions.APITimeoutError(
                 request=httpx2.Request(
@@ -435,7 +438,7 @@ def test_status_code_reads_integers_only(
     assert genai.status_code(error) == expected
 
 
-def test_http_deadline_is_the_server_minimum():
+def test_http_options_server_deadline():
     assert genai.HTTP_OPTIONS.timeout == 10_000
     assert genai.HTTP_OPTIONS.retry_options is not None
     assert genai.HTTP_OPTIONS.retry_options.attempts == 1

@@ -10,31 +10,31 @@ from tests.conftest import payload_for
 client = TestClient(app)
 
 
-TREND_BASE = "Pengeluaran periode ini Rp3.100.000."
+_PERIOD_SUMMARY = "Pengeluaran periode ini Rp3.100.000."
 
 
 @pytest.mark.parametrize(
     ("previous", "expected"),
     [
-        (None, TREND_BASE),
+        (None, _PERIOD_SUMMARY),
         (
             1_000_000,
-            f"{TREND_BASE} Pengeluaran naik dibanding"
+            f"{_PERIOD_SUMMARY} Pengeluaran naik dibanding"
             " periode sebelumnya.",
         ),
         (
             9_000_000,
-            f"{TREND_BASE} Pengeluaran turun dibanding"
+            f"{_PERIOD_SUMMARY} Pengeluaran turun dibanding"
             " periode sebelumnya.",
         ),
         (
             3_100_000,
-            f"{TREND_BASE} Pengeluaran sama dengan"
+            f"{_PERIOD_SUMMARY} Pengeluaran sama dengan"
             " periode sebelumnya.",
         ),
     ],
 )
-def test_fallback_trend_wording(
+def test_insights_fallback_trend(
     previous: int | None, expected: str
 ):
     payload = payload_for("AMAN")
@@ -45,7 +45,7 @@ def test_fallback_trend_wording(
     assert sections["periodSummary"] == expected
 
 
-def test_health():
+def test_health_ok():
     response = client.get("/health")
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
@@ -67,7 +67,7 @@ def test_health():
         ),
     ],
 )
-def test_fallback_contract_cases(
+def test_insights_fallback_contract_cases(
     status: str, condition: str, safe_limit: str
 ):
     payload = payload_for(status)
@@ -97,7 +97,7 @@ def test_fallback_contract_cases(
     )
 
 
-def test_fallback_with_depleted_cash_and_no_safe_limit():
+def test_insights_fallback_with_depleted_cash():
     payload = payload_for("BAHAYA")
     payload.update(
         dayIndex=30,
@@ -139,7 +139,9 @@ def test_fallback_with_depleted_cash_and_no_safe_limit():
         ({"workerName": "sample"}, "workerName"),
     ],
 )
-def test_invalid_input(changes: dict[str, Any], field: str):
+def test_insights_invalid_input(
+    changes: dict[str, Any], field: str
+):
     payload = payload_for("AMAN") | changes
     response = client.post("/v1/insights", json=payload)
     assert response.status_code == 422
@@ -150,7 +152,7 @@ def test_invalid_input(changes: dict[str, Any], field: str):
     assert error["field"] == field
 
 
-def test_nested_invalid_input():
+def test_insights_nested_invalid_input():
     payload = payload_for("AMAN")
     payload["period"]["total"] = "3100000"
     response = client.post("/v1/insights", json=payload)
@@ -160,7 +162,7 @@ def test_nested_invalid_input():
     )
 
 
-def test_malformed_json():
+def test_insights_malformed_json():
     response = client.post(
         "/v1/insights",
         content="{",
