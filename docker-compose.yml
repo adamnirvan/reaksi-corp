@@ -24,5 +24,28 @@ services:
       timeout: 5s
       retries: 5
 
+  ai:
+    build:
+      context: ./apps/ai
+    container_name: reaksi-ai
+    restart: unless-stopped
+
+    env_file:
+      - path: ./apps/ai/.env
+        required: false
+
+    ports:
+      - "127.0.0.1:${AI_PORT:-8000}:8000"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   reaksi_postgres_data:
