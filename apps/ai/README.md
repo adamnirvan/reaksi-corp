@@ -3,15 +3,12 @@
 `POST /v1/insights` merangkum pengeluaran dan kondisi proyek dalam bahasa Indonesia.
 `GET /health` mengembalikan `{"status":"ok"}` saat layanan siap menerima permintaan.
 
-`POST /v1/predict` mengikuti kontrak bagian 3. Saat ini endpoint itu berisi jawaban
-contoh (`modelVersion: "stub"`) sampai model skor risiko siap.
-
 ## Struktur
 
 - `insight/`: AI Insight (Tri).
-- `predict/`: layanan model skor risiko (Mahdi). Ganti isi `predict/router.py` dengan
-  pemanggilan model. Bentuk request dan response ada di `predict/schemas.py`.
-- `common.py`: tipe dan format error yang dipakai kedua modul.
+- `predict/`: tempat kosong untuk layanan model skor risiko (Mahdi). `POST /v1/predict`
+  dari kontrak bagian 3 belum ada.
+- `common.py`: tipe dan format error bersama.
 
 ## Menjalankan layanan
 

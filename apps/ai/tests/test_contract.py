@@ -7,7 +7,7 @@ from main import app
 
 client = TestClient(app)
 
-ENDPOINTS = ["/v1/insights", "/v1/predict"]
+ENDPOINTS = ["/v1/insights"]
 
 
 @pytest.mark.parametrize("path", ENDPOINTS)
@@ -34,11 +34,11 @@ def test_openapi_uses_valid_numeric_keywords():
     assert '"gt"' not in json.dumps(schema)
     assert '"ge"' not in json.dumps(schema)
     properties = schema["components"]["schemas"]
-    capital = properties["PredictRequest"]["properties"][
+    capital = properties["InsightRequest"]["properties"][
         "initialCapital"
     ]
     assert capital["exclusiveMinimum"] == 0
-    wage = properties["DayInput"]["properties"]["wage"]
+    wage = properties["Period"]["properties"]["wage"]
     assert wage["minimum"] == 0
 
 

@@ -10,12 +10,9 @@ from starlette.exceptions import (
 
 from common import ApiError, ErrorResponse
 from insight.router import router as insight_router
-from predict.router import MODEL_VERSION
-from predict.router import router as predict_router
 
 app = FastAPI(title="AI Svc")
 app.include_router(insight_router)
-app.include_router(predict_router)
 
 
 def invalid_input_response(
@@ -62,7 +59,4 @@ async def unreadable_body(
 
 @app.get("/health")
 async def health() -> dict[str, str]:
-    return {
-        "status": "ok",
-        "modelVersion": MODEL_VERSION,
-    }
+    return {"status": "ok"}
