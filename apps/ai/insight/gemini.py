@@ -1,6 +1,6 @@
 import asyncio
+import math
 import os
-import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -40,7 +40,11 @@ SYSTEM_PROMPT = Template(
 
 
 class InsightUnavailable(Exception):
-    pass
+    def __init__(
+        self, message: str, *, retryable: bool = False
+    ) -> None:
+        super().__init__(message)
+        self.retryable = retryable
 
 
 @dataclass(frozen=True, slots=True)
@@ -88,22 +92,15 @@ def failure_reason(error: Exception) -> str:
     )
 
 
-def _is_fallback_error(error: InsightUnavailable) -> bool:
-    cause = error.__cause__
-    return (
-        isinstance(cause, errors.APIError)
-        and cause.code in FALLBACK_STATUS_CODES
-    )
-
-
 def _timeout_ms(seconds: float) -> int:
-    return max(1, round(seconds * 1000))
+    return max(1, int(seconds * 1000))
 
 
 async def _request_text(
     api_key: str,
     model: str,
     contents: str,
+    deadline: float,
     timeout_seconds: float,
 ) -> str:
     options = types.HttpOptions(
@@ -117,7 +114,7 @@ async def _request_text(
         max_output_tokens=2048,
     )
     try:
-        async with asyncio.timeout(timeout_seconds):
+        async with asyncio.timeout_at(deadline):
             with genai.Client(
                 api_key=api_key,
                 enterprise=False,
@@ -133,8 +130,13 @@ async def _request_text(
                     )
             return response.text or ""
     except Exception as error:
+        retryable = (
+            isinstance(error, errors.APIError)
+            and error.code in FALLBACK_STATUS_CODES
+        )
         raise InsightUnavailable(
-            f"failed: {failure_reason(error)}"
+            f"failed: {failure_reason(error)}",
+            retryable=retryable,
         ) from error
 
 
@@ -143,10 +145,11 @@ async def _try_model(
     model: str,
     contents: str,
     payload_data: Mapping[str, object],
+    deadline: float,
     timeout_seconds: float,
 ) -> InsightResponse:
     raw = await _request_text(
-        api_key, model, contents, timeout_seconds
+        api_key, model, contents, deadline, timeout_seconds
     )
     try:
         sections = InsightSections.model_validate_json(raw)
@@ -171,28 +174,33 @@ async def gemini_insight(
     settings = GeminiSettings.from_env()
     contents = payload.model_dump_json()
     payload_data = payload.model_dump()
-    deadline = time.monotonic() + LLM_TIMEOUT
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + LLM_TIMEOUT
     try:
         return await _try_model(
             settings.api_key,
             settings.model,
             contents,
             payload_data,
+            deadline,
             LLM_TIMEOUT,
         )
     except InsightUnavailable as first_error:
         if settings.fallback_model is None:
             raise
-        remaining = deadline - time.monotonic()
-        if not _is_fallback_error(first_error):
+        remaining = deadline - loop.time()
+        if not first_error.retryable:
             raise InsightUnavailable(
                 f"{first_error}; fallback skipped:"
                 " not retryable"
             ) from first_error
         if remaining < FALLBACK_MIN_REMAINING_SECONDS:
+            floored = (
+                math.floor(max(0.0, remaining) * 100) / 100
+            )
             raise InsightUnavailable(
                 f"{first_error}; fallback skipped:"
-                f" {max(0.0, remaining):.2f}s remaining"
+                f" {floored:.2f}s remaining"
             ) from first_error
         try:
             return await _try_model(
@@ -200,6 +208,7 @@ async def gemini_insight(
                 settings.fallback_model,
                 contents,
                 payload_data,
+                deadline,
                 remaining,
             )
         except InsightUnavailable as second_error:
