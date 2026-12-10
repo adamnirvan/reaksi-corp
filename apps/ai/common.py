@@ -23,7 +23,10 @@ def validate_money(value: object) -> int | float:
 
 NonBlank = Annotated[
     str,
-    StringConstraints(strip_whitespace=True, min_length=1),
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+    ),
 ]
 Money = Annotated[
     int | float,
