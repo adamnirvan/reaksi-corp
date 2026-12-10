@@ -1,12 +1,14 @@
 import asyncio
 import os
+import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from string import Template
 from typing import Self
 
 from google import genai
-from google.genai import types
+from google.genai import errors, types
 from pydantic import ValidationError
 
 from insight.numbers import numbers_match
@@ -18,6 +20,8 @@ from insight.schemas import (
 from insight.wording import WARNINGS
 
 LLM_TIMEOUT = 10.0
+FALLBACK_MIN_REMAINING_SECONDS = 3.0
+FALLBACK_STATUS_CODES = frozenset({404, 429, 500, 502, 503})
 PROMPT_DIR = Path(__file__).with_name("prompts")
 RESPONSE_SCHEMA = InsightSections.model_json_schema()
 SYSTEM_PROMPT = Template(
@@ -43,6 +47,7 @@ class InsightUnavailable(Exception):
 class GeminiSettings:
     api_key: str = field(repr=False)
     model: str
+    fallback_model: str | None = None
 
     @classmethod
     def from_env(cls) -> Self:
@@ -60,7 +65,19 @@ class GeminiSettings:
             raise InsightUnavailable(
                 f"missing settings: {', '.join(missing)}"
             )
-        return cls(api_key=api_key, model=model)
+        fallback_raw = os.getenv(
+            "GEMINI_FALLBACK_MODEL", ""
+        ).strip()
+        fallback_model = (
+            fallback_raw
+            if fallback_raw and fallback_raw != model
+            else None
+        )
+        return cls(
+            api_key=api_key,
+            model=model,
+            fallback_model=fallback_model,
+        )
 
 
 def failure_reason(error: Exception) -> str:
@@ -71,11 +88,26 @@ def failure_reason(error: Exception) -> str:
     )
 
 
+def _is_fallback_error(error: InsightUnavailable) -> bool:
+    cause = error.__cause__
+    return (
+        isinstance(cause, errors.APIError)
+        and cause.code in FALLBACK_STATUS_CODES
+    )
+
+
+def _timeout_ms(seconds: float) -> int:
+    return max(1, round(seconds * 1000))
+
+
 async def _request_text(
-    settings: GeminiSettings, contents: str
+    api_key: str,
+    model: str,
+    contents: str,
+    timeout_seconds: float,
 ) -> str:
     options = types.HttpOptions(
-        timeout=int(LLM_TIMEOUT * 1000),
+        timeout=_timeout_ms(timeout_seconds),
         retry_options=types.HttpRetryOptions(attempts=1),
     )
     config = types.GenerateContentConfig(
@@ -85,16 +117,16 @@ async def _request_text(
         max_output_tokens=2048,
     )
     try:
-        async with asyncio.timeout(LLM_TIMEOUT):
+        async with asyncio.timeout(timeout_seconds):
             with genai.Client(
-                api_key=settings.api_key,
+                api_key=api_key,
                 enterprise=False,
                 http_options=options,
             ) as sdk:
                 async with sdk.aio as client:
                     response = await (
                         client.models.generate_content(
-                            model=settings.model,
+                            model=model,
                             contents=contents,
                             config=config,
                         )
@@ -106,12 +138,15 @@ async def _request_text(
         ) from error
 
 
-async def gemini_insight(
-    payload: InsightRequest,
+async def _try_model(
+    api_key: str,
+    model: str,
+    contents: str,
+    payload_data: Mapping[str, object],
+    timeout_seconds: float,
 ) -> InsightResponse:
-    settings = GeminiSettings.from_env()
     raw = await _request_text(
-        settings, payload.model_dump_json()
+        api_key, model, contents, timeout_seconds
     )
     try:
         sections = InsightSections.model_validate_json(raw)
@@ -120,11 +155,54 @@ async def gemini_insight(
             f"failed: {failure_reason(error)}"
         ) from error
     text = sections.display_text()
-    if not numbers_match(text, payload.model_dump()):
+    if not numbers_match(text, payload_data):
         raise InsightUnavailable("number mismatch")
     return InsightResponse(
         source="LLM",
         sections=sections,
         text=text,
-        model=settings.model,
+        model=model,
     )
+
+
+async def gemini_insight(
+    payload: InsightRequest,
+) -> InsightResponse:
+    settings = GeminiSettings.from_env()
+    contents = payload.model_dump_json()
+    payload_data = payload.model_dump()
+    deadline = time.monotonic() + LLM_TIMEOUT
+    try:
+        return await _try_model(
+            settings.api_key,
+            settings.model,
+            contents,
+            payload_data,
+            LLM_TIMEOUT,
+        )
+    except InsightUnavailable as first_error:
+        if settings.fallback_model is None:
+            raise
+        remaining = deadline - time.monotonic()
+        if not _is_fallback_error(first_error):
+            raise InsightUnavailable(
+                f"{first_error}; fallback skipped:"
+                " not retryable"
+            ) from first_error
+        if remaining < FALLBACK_MIN_REMAINING_SECONDS:
+            raise InsightUnavailable(
+                f"{first_error}; fallback skipped:"
+                f" {max(0.0, remaining):.2f}s remaining"
+            ) from first_error
+        try:
+            return await _try_model(
+                settings.api_key,
+                settings.fallback_model,
+                contents,
+                payload_data,
+                remaining,
+            )
+        except InsightUnavailable as second_error:
+            raise InsightUnavailable(
+                f"{first_error}; fallback {second_error}"
+            ) from second_error

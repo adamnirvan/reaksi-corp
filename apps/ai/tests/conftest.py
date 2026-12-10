@@ -1,5 +1,7 @@
 import asyncio
 import json
+from collections.abc import Mapping
+from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Protocol
 
@@ -12,6 +14,13 @@ type Case = tuple[
 ]
 
 
+@dataclass(frozen=True, slots=True)
+class FakeOutcome:
+    answer: object = None
+    failure: Exception | None = None
+    delay: float = 0
+
+
 class Install(Protocol):
     def __call__(
         self,
@@ -19,6 +28,8 @@ class Install(Protocol):
         answer: object = None,
         failure: Exception | None = None,
         delay: float = 0,
+        fallback_model: str | None = None,
+        by_model: Mapping[str, FakeOutcome] | None = None,
     ) -> list[tuple[dict[str, Any], dict[str, Any]]]: ...
 
 
@@ -96,6 +107,9 @@ def payload_for(status: str) -> dict[str, Any]:
 def no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv(
+        "GEMINI_FALLBACK_MODEL", raising=False
+    )
 
     def unexpected_client(**_kwargs):
         pytest.fail(
@@ -136,7 +150,16 @@ def fake_gemini(monkeypatch: pytest.MonkeyPatch) -> Install:
         answer: object = None,
         failure: Exception | None = None,
         delay: float = 0,
+        fallback_model: str | None = None,
+        by_model: Mapping[str, FakeOutcome] | None = None,
     ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+        if fallback_model is not None:
+            monkeypatch.setenv(
+                "GEMINI_FALLBACK_MODEL", fallback_model
+            )
+        default_outcome = FakeOutcome(
+            answer=answer, failure=failure, delay=delay
+        )
         calls: list[
             tuple[dict[str, Any], dict[str, Any]]
         ] = []
@@ -161,11 +184,17 @@ def fake_gemini(monkeypatch: pytest.MonkeyPatch) -> Install:
 
             async def generate_content(self, **kwargs: Any):
                 calls.append((self.options, kwargs))
-                await asyncio.sleep(delay)
-                if failure is not None:
-                    raise failure
+                model = str(kwargs["model"])
+                outcome = (
+                    by_model.get(model, default_outcome)
+                    if by_model is not None
+                    else default_outcome
+                )
+                await asyncio.sleep(outcome.delay)
+                if outcome.failure is not None:
+                    raise outcome.failure
                 return SimpleNamespace(
-                    text=json.dumps(answer)
+                    text=json.dumps(outcome.answer)
                 )
 
         monkeypatch.setattr(
