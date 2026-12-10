@@ -26,8 +26,19 @@ LLM_TIMEOUT = 10.0
 MIN_SERVER_DEADLINE_MS = 10_000
 FALLBACK_MIN_REMAINING_SECONDS = 3.0
 MAX_OUTPUT_TOKENS = 2048
-FALLBACK_STATUS_CODES = frozenset({404, 429, 500, 502, 503})
+FALLBACK_STATUS_CODES = frozenset(
+    {404, 429, 500, 502, 503, 529}
+)
+PROGRAMMING_ERRORS = (
+    TypeError,
+    AttributeError,
+    LookupError,
+)
 PROMPT_DIR = Path(__file__).with_name("prompts")
+HTTP_OPTIONS = types.HttpOptions(
+    timeout=MIN_SERVER_DEADLINE_MS,
+    retry_options=types.HttpRetryOptions(attempts=1),
+)
 RESPONSE_SCHEMA = InsightSections.model_json_schema()
 SYSTEM_PROMPT = Template(
     (PROMPT_DIR / "template.txt").read_text(
@@ -46,27 +57,37 @@ SYSTEM_PROMPT = Template(
 
 class InsightUnavailable(Exception):
     def __init__(
-        self, message: str, *, retryable: bool = False
+        self,
+        message: str,
+        *,
+        retryable: bool = False,
+        unexpected: bool = False,
     ) -> None:
         super().__init__(message)
         self.retryable = retryable
+        self.unexpected = unexpected
 
 
 @dataclass(frozen=True, slots=True)
 class GeminiSettings:
     api_key: str = field(repr=False)
-    model: str
-    fallback_model: str | None = None
+    models: tuple[str, ...]
 
     @classmethod
     def from_env(cls) -> Self:
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
-        model = os.getenv("GEMINI_MODEL", "").strip()
+        names = (
+            name.strip()
+            for name in os.getenv(
+                "GEMINI_MODELS", ""
+            ).split(",")
+        )
+        models = tuple(dict.fromkeys(n for n in names if n))
         missing = [
             name
             for name, value in (
                 ("GEMINI_API_KEY", api_key),
-                ("GEMINI_MODEL", model),
+                ("GEMINI_MODELS", models),
             )
             if not value
         ]
@@ -74,25 +95,13 @@ class GeminiSettings:
             raise InsightUnavailable(
                 f"missing settings: {', '.join(missing)}"
             )
-        fallback_raw = os.getenv(
-            "GEMINI_FALLBACK_MODEL", ""
-        ).strip()
-        fallback_model = (
-            fallback_raw
-            if fallback_raw and fallback_raw != model
-            else None
-        )
-        return cls(
-            api_key=api_key,
-            model=model,
-            fallback_model=fallback_model,
-        )
+        return cls(api_key=api_key, models=models)
 
 
 def status_code(error: Exception) -> int | None:
     for attribute in ("status_code", "code"):
         value = getattr(error, attribute, None)
-        if isinstance(value, int):
+        if type(value) is int:
             return value
     return None
 
@@ -103,27 +112,18 @@ def failure_reason(error: Exception) -> str:
     return name if code is None else f"{name} {code}"
 
 
-def _timeout_ms(seconds: float) -> int:
-    return max(MIN_SERVER_DEADLINE_MS, int(seconds * 1000))
-
-
 async def _request_text(
     api_key: str,
     model: str,
     contents: str,
     deadline: float,
-    timeout_seconds: float,
 ) -> str:
-    options = types.HttpOptions(
-        timeout=_timeout_ms(timeout_seconds),
-        retry_options=types.HttpRetryOptions(attempts=1),
-    )
     try:
         async with asyncio.timeout_at(deadline):
             with genai.Client(
                 api_key=api_key,
                 enterprise=False,
-                http_options=options,
+                http_options=HTTP_OPTIONS,
             ) as sdk:
                 async with sdk.aio as client:
                     interaction = await (
@@ -148,15 +148,21 @@ async def _request_text(
                             store=False,
                         )
                     )
-            return interaction.output_text or ""
     except Exception as error:
-        retryable = (
-            status_code(error) in FALLBACK_STATUS_CODES
-        )
         raise InsightUnavailable(
             f"failed: {failure_reason(error)}",
-            retryable=retryable,
+            retryable=(
+                status_code(error) in FALLBACK_STATUS_CODES
+            ),
+            unexpected=isinstance(
+                error, PROGRAMMING_ERRORS
+            ),
         ) from error
+    if interaction.status != "completed":
+        raise InsightUnavailable(
+            f"status: {interaction.status}"
+        )
+    return interaction.output_text or ""
 
 
 async def _try_model(
@@ -165,10 +171,9 @@ async def _try_model(
     contents: str,
     payload_data: Mapping[str, object],
     deadline: float,
-    timeout_seconds: float,
 ) -> InsightResponse:
     raw = await _request_text(
-        api_key, model, contents, deadline, timeout_seconds
+        api_key, model, contents, deadline
     )
     try:
         sections = InsightSections.model_validate_json(raw)
@@ -187,6 +192,19 @@ async def _try_model(
     )
 
 
+def _skip_reason(
+    error: InsightUnavailable, remaining: float
+) -> str | None:
+    if not error.retryable:
+        return "not retryable"
+    if remaining < FALLBACK_MIN_REMAINING_SECONDS:
+        floored = (
+            math.floor(max(0.0, remaining) * 100) / 100
+        )
+        return f"{floored:.2f}s remaining"
+    return None
+
+
 async def gemini_insight(
     payload: InsightRequest,
 ) -> InsightResponse:
@@ -195,42 +213,32 @@ async def gemini_insight(
     payload_data = payload.model_dump()
     loop = asyncio.get_running_loop()
     deadline = loop.time() + LLM_TIMEOUT
-    try:
-        return await _try_model(
-            settings.api_key,
-            settings.model,
-            contents,
-            payload_data,
-            deadline,
-            LLM_TIMEOUT,
-        )
-    except InsightUnavailable as first_error:
-        if settings.fallback_model is None:
-            raise
-        remaining = deadline - loop.time()
-        if not first_error.retryable:
-            raise InsightUnavailable(
-                f"{first_error}; fallback skipped:"
-                " not retryable"
-            ) from first_error
-        if remaining < FALLBACK_MIN_REMAINING_SECONDS:
-            floored = (
-                math.floor(max(0.0, remaining) * 100) / 100
-            )
-            raise InsightUnavailable(
-                f"{first_error}; fallback skipped:"
-                f" {floored:.2f}s remaining"
-            ) from first_error
+    errors: list[InsightUnavailable] = []
+    skipped: str | None = None
+    for index, model in enumerate(settings.models):
         try:
             return await _try_model(
                 settings.api_key,
-                settings.fallback_model,
+                model,
                 contents,
                 payload_data,
                 deadline,
-                remaining,
             )
-        except InsightUnavailable as second_error:
-            raise InsightUnavailable(
-                f"{first_error}; fallback {second_error}"
-            ) from second_error
+        except InsightUnavailable as error:
+            errors.append(error)
+        if index + 1 == len(settings.models):
+            break
+        skipped = _skip_reason(
+            errors[-1], deadline - loop.time()
+        )
+        if skipped is not None:
+            break
+    parts = [
+        f"fallback {error}" if index else str(error)
+        for index, error in enumerate(errors)
+    ]
+    if skipped is not None:
+        parts.append(f"fallback skipped: {skipped}")
+    raise InsightUnavailable(
+        "; ".join(parts), unexpected=errors[-1].unexpected
+    ) from errors[-1]

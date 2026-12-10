@@ -1,6 +1,6 @@
 import asyncio
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
 from typing import Any, Protocol
@@ -19,6 +19,7 @@ class FakeOutcome:
     answer: object = None
     failure: Exception | None = None
     delay: float = 0
+    status: str = "completed"
 
 
 class Install(Protocol):
@@ -28,7 +29,7 @@ class Install(Protocol):
         answer: object = None,
         failure: Exception | None = None,
         delay: float = 0,
-        fallback_model: str | None = None,
+        models: Sequence[str] = ("fake-model",),
         by_model: Mapping[str, FakeOutcome] | None = None,
     ) -> list[tuple[dict[str, Any], dict[str, Any]]]: ...
 
@@ -106,10 +107,7 @@ def payload_for(status: str) -> dict[str, Any]:
 @pytest.fixture(autouse=True)
 def no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    monkeypatch.delenv("GEMINI_MODEL", raising=False)
-    monkeypatch.delenv(
-        "GEMINI_FALLBACK_MODEL", raising=False
-    )
+    monkeypatch.delenv("GEMINI_MODELS", raising=False)
 
     def unexpected_client(**_kwargs):
         pytest.fail(
@@ -143,20 +141,18 @@ def llm_answer() -> dict[str, Any]:
 @pytest.fixture
 def fake_gemini(monkeypatch: pytest.MonkeyPatch) -> Install:
     monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
-    monkeypatch.setenv("GEMINI_MODEL", "fake-model")
 
     def install(
         *,
         answer: object = None,
         failure: Exception | None = None,
         delay: float = 0,
-        fallback_model: str | None = None,
+        models: Sequence[str] = ("fake-model",),
         by_model: Mapping[str, FakeOutcome] | None = None,
     ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-        if fallback_model is not None:
-            monkeypatch.setenv(
-                "GEMINI_FALLBACK_MODEL", fallback_model
-            )
+        monkeypatch.setenv(
+            "GEMINI_MODELS", ",".join(models)
+        )
         default_outcome = FakeOutcome(
             answer=answer, failure=failure, delay=delay
         )
@@ -194,7 +190,8 @@ def fake_gemini(monkeypatch: pytest.MonkeyPatch) -> Install:
                 if outcome.failure is not None:
                     raise outcome.failure
                 return SimpleNamespace(
-                    output_text=json.dumps(outcome.answer)
+                    status=outcome.status,
+                    output_text=json.dumps(outcome.answer),
                 )
 
         monkeypatch.setattr(

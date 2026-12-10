@@ -107,14 +107,16 @@ def test_timeout_falls_back(
 
 
 @pytest.mark.parametrize(
-    "missing", ["GEMINI_API_KEY", "GEMINI_MODEL"]
+    "missing", ["GEMINI_API_KEY", "GEMINI_MODELS"]
 )
 def test_missing_configuration_falls_back(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     missing: str,
 ):
-    present = {"GEMINI_MODEL", "GEMINI_API_KEY"} - {missing}
+    present = {"GEMINI_MODELS", "GEMINI_API_KEY"} - {
+        missing
+    }
     monkeypatch.setenv(present.pop(), "test-value")
     response = client.post(
         "/v1/insights", json=payload_for("BAHAYA")
@@ -168,6 +170,6 @@ def test_system_prompt_includes_all_warnings():
 
 def test_settings_repr_hides_api_key():
     settings = gemini.GeminiSettings(
-        api_key="secret-value", model="fake-model"
+        api_key="secret-value", models=("fake-model",)
     )
     assert "secret-value" not in repr(settings)

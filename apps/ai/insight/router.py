@@ -29,7 +29,9 @@ async def insights(
         return await gemini_insight(payload)
     except InsightUnavailable as error:
         logger.warning(
-            "Gemini insight unavailable: %s", error
+            "Gemini insight unavailable: %s",
+            error,
+            exc_info=error if error.unexpected else None,
         )
 
     sections = fallback_sections(payload)
