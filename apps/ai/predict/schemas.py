@@ -2,7 +2,13 @@ from typing import Annotated
 
 from pydantic import Field, ValidationInfo, field_validator
 
-from common import ContractModel, Day, Money, NonBlank, NonnegativeMoney
+from common import (
+    ContractModel,
+    Day,
+    Money,
+    NonBlank,
+    NonnegativeMoney,
+)
 
 
 class DayInput(ContractModel):
@@ -21,12 +27,24 @@ class PredictRequest(ContractModel):
 
     @field_validator("days")
     @classmethod
-    def validate_days(cls, days: list[DayInput], info: ValidationInfo) -> list[DayInput]:
-        if [day.dayIndex for day in days] != list(range(1, len(days) + 1)):
-            raise ValueError("dayIndex harus berurutan mulai 1 tanpa duplikat")
+    def validate_days(
+        cls, days: list[DayInput], info: ValidationInfo
+    ) -> list[DayInput]:
+        if [day.dayIndex for day in days] != list(
+            range(1, len(days) + 1)
+        ):
+            raise ValueError(
+                "dayIndex harus berurutan mulai 1"
+                " tanpa duplikat"
+            )
         total_days = info.data.get("totalDays")
-        if total_days is not None and len(days) > total_days:
-            raise ValueError("dayIndex tidak boleh melebihi totalDays")
+        if (
+            total_days is not None
+            and len(days) > total_days
+        ):
+            raise ValueError(
+                "dayIndex tidak boleh melebihi totalDays"
+            )
         return days
 
 

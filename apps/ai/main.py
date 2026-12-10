@@ -13,7 +13,9 @@ app.include_router(predict_router)
 
 
 @app.exception_handler(RequestValidationError)
-async def invalid_input(_: Request, exc: RequestValidationError) -> JSONResponse:
+async def invalid_input(
+    _: Request, exc: RequestValidationError
+) -> JSONResponse:
     error = exc.errors()[0]
     field = ""
     if error["type"] != "json_invalid":
@@ -23,9 +25,15 @@ async def invalid_input(_: Request, exc: RequestValidationError) -> JSONResponse
             else:
                 field = f"{field}.{part}" if field else part
     response = ErrorResponse(
-        error=ApiError(code="INVALID_INPUT", message=error["msg"], field=field or "body")
+        error=ApiError(
+            code="INVALID_INPUT",
+            message=error["msg"],
+            field=field or "body",
+        )
     )
-    return JSONResponse(status_code=422, content=response.model_dump())
+    return JSONResponse(
+        status_code=422, content=response.model_dump()
+    )
 
 
 @app.get("/health")

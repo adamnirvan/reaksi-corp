@@ -8,13 +8,21 @@ from insight.schemas import InsightRequest, InsightResponse
 router = APIRouter()
 
 
-@router.post("/v1/insights", responses={422: {"model": ErrorResponse}})
-async def insights(payload: InsightRequest) -> InsightResponse:
+@router.post(
+    "/v1/insights",
+    responses={422: {"model": ErrorResponse}},
+)
+async def insights(
+    payload: InsightRequest,
+) -> InsightResponse:
     result = await gemini_insight(payload)
     if result is not None:
         return result
 
     sections = fallback_sections(payload)
     return InsightResponse(
-        source="FALLBACK", sections=sections, text=sections.display_text(), model=None
+        source="FALLBACK",
+        sections=sections,
+        text=sections.display_text(),
+        model=None,
     )

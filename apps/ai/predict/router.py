@@ -14,9 +14,14 @@ router = APIRouter()
 @router.post(
     "/v1/predict",
     response_model=PredictResponse,
-    responses={422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+    responses={
+        422: {"model": ErrorResponse},
+        503: {"model": ErrorResponse},
+    },
 )
-async def predict(payload: PredictRequest) -> PredictResponse | JSONResponse:
+async def predict(
+    payload: PredictRequest,
+) -> PredictResponse | JSONResponse:
     if not payload.days:
         error = ErrorResponse(
             error=ApiError(
@@ -25,7 +30,9 @@ async def predict(payload: PredictRequest) -> PredictResponse | JSONResponse:
                 field="days",
             )
         )
-        return JSONResponse(status_code=422, content=error.model_dump())
+        return JSONResponse(
+            status_code=422, content=error.model_dump()
+        )
     return PredictResponse(
         projectId=payload.projectId,
         dayIndex=payload.days[-1].dayIndex,

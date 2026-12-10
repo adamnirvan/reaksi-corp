@@ -1,17 +1,32 @@
 from math import isfinite
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+)
 
 
 def validate_money(value: object) -> int | float:
-    if type(value) is int or (type(value) is float and isfinite(value)):
+    if type(value) is int or (
+        type(value) is float and isfinite(value)
+    ):
         return value
-    raise ValueError("Nominal harus berupa angka yang valid")
+    raise ValueError(
+        "Nominal harus berupa angka yang valid"
+    )
 
 
-NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-Money = Annotated[int | float, BeforeValidator(validate_money)]
+NonBlank = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1),
+]
+Money = Annotated[
+    int | float, BeforeValidator(validate_money)
+]
 NonnegativeMoney = Annotated[Money, Field(ge=0)]
 Day = Annotated[int, Field(ge=1)]
 
@@ -21,7 +36,11 @@ class ContractModel(BaseModel):
 
 
 class ApiError(ContractModel):
-    code: Literal["INVALID_INPUT", "INSUFFICIENT_DATA", "MODEL_UNAVAILABLE"]
+    code: Literal[
+        "INVALID_INPUT",
+        "INSUFFICIENT_DATA",
+        "MODEL_UNAVAILABLE",
+    ]
     message: str
     field: str
 

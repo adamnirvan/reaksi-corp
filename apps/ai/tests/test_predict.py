@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -6,7 +8,7 @@ from main import app
 client = TestClient(app)
 
 
-def day(index, **changes):
+def day(index: int, **changes: Any) -> dict[str, Any]:
     return {
         "dayIndex": index,
         "workersPresent": 10,
@@ -16,7 +18,9 @@ def day(index, **changes):
     } | changes
 
 
-def request(days=None, **changes):
+def request(
+    days: list[dict[str, Any]] | None = None, **changes: Any
+) -> dict[str, Any]:
     body = {
         "projectId": "p1",
         "totalDays": 30,
@@ -42,9 +46,14 @@ def test_predict_returns_contract_shape():
 
 
 def test_empty_days_is_insufficient_data():
-    response = client.post("/v1/predict", json=request(days=[]))
+    response = client.post(
+        "/v1/predict", json=request(days=[])
+    )
     assert response.status_code == 422
-    assert response.json()["error"]["code"] == "INSUFFICIENT_DATA"
+    assert (
+        response.json()["error"]["code"]
+        == "INSUFFICIENT_DATA"
+    )
 
 
 @pytest.mark.parametrize(
@@ -59,8 +68,10 @@ def test_empty_days_is_insufficient_data():
         ({"projectId": ""}, "projectId"),
     ],
 )
-def test_invalid_input(changes, field):
-    response = client.post("/v1/predict", json=request(**changes))
+def test_invalid_input(changes: dict[str, Any], field: str):
+    response = client.post(
+        "/v1/predict", json=request(**changes)
+    )
     assert response.status_code == 422
     error = response.json()["error"]
     assert error["code"] == "INVALID_INPUT"

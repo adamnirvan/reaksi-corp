@@ -11,7 +11,13 @@ from pydantic import (
     field_validator,
 )
 
-from common import ContractModel, Day, Money, NonBlank, NonnegativeMoney
+from common import (
+    ContractModel,
+    Day,
+    Money,
+    NonBlank,
+    NonnegativeMoney,
+)
 
 type Status = Literal["AMAN", "WASPADA", "BAHAYA"]
 type WarningCode = Literal[
@@ -30,10 +36,14 @@ def validate_date(value: str) -> str:
 
 IsoDate = Annotated[
     str,
-    StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"),
+    StringConstraints(
+        pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+    ),
     AfterValidator(validate_date),
 ]
-InsightText = Annotated[NonBlank, WithJsonSchema({"type": "string"})]
+InsightText = Annotated[
+    NonBlank, WithJsonSchema({"type": "string"})
+]
 
 
 class Period(ContractModel):
@@ -49,7 +59,9 @@ class Analysis(ContractModel):
     status: Status
     safeDailyLimit: Money | None
     warningCodes: list[WarningCode]
-    modelScore: Annotated[FiniteFloat, Field(ge=0, le=1)] | None
+    modelScore: (
+        Annotated[FiniteFloat, Field(ge=0, le=1)] | None
+    )
 
 
 class InsightRequest(ContractModel):
@@ -68,16 +80,31 @@ class InsightRequest(ContractModel):
 
     @field_validator("periodEnd")
     @classmethod
-    def validate_period_end(cls, value: str, info: ValidationInfo) -> str:
-        if "periodStart" in info.data and value < info.data["periodStart"]:
-            raise ValueError("periodEnd harus sama dengan atau setelah periodStart")
+    def validate_period_end(
+        cls, value: str, info: ValidationInfo
+    ) -> str:
+        if (
+            "periodStart" in info.data
+            and value < info.data["periodStart"]
+        ):
+            raise ValueError(
+                "periodEnd harus sama dengan atau"
+                " setelah periodStart"
+            )
         return value
 
     @field_validator("dayIndex")
     @classmethod
-    def validate_day_index(cls, value: int, info: ValidationInfo) -> int:
-        if "totalDays" in info.data and value > info.data["totalDays"]:
-            raise ValueError("dayIndex tidak boleh melebihi totalDays")
+    def validate_day_index(
+        cls, value: int, info: ValidationInfo
+    ) -> int:
+        if (
+            "totalDays" in info.data
+            and value > info.data["totalDays"]
+        ):
+            raise ValueError(
+                "dayIndex tidak boleh melebihi totalDays"
+            )
         return value
 
 
@@ -85,7 +112,9 @@ class InsightSections(ContractModel):
     periodSummary: InsightText
     currentCondition: InsightText
     safeLimit: InsightText
-    recommendations: Annotated[list[InsightText], Field(min_length=1)]
+    recommendations: Annotated[
+        list[InsightText], Field(min_length=1)
+    ]
 
     def display_text(self) -> str:
         return "\n\n".join(
@@ -93,7 +122,11 @@ class InsightSections(ContractModel):
                 self.periodSummary,
                 self.currentCondition,
                 self.safeLimit,
-                "Saran:\n" + "\n".join(f"• {item}" for item in self.recommendations),
+                "Saran:\n"
+                + "\n".join(
+                    f"• {item}"
+                    for item in self.recommendations
+                ),
             )
         )
 
