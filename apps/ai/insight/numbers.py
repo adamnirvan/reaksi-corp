@@ -3,7 +3,7 @@ from collections.abc import Mapping
 from decimal import Decimal
 
 NUMBER = re.compile(
-    r"(?P<sign>(?<!\d)[+\-−])?(?:Rp[ \t]*)?"
+    r"(?P<sign>(?<!\d)[+\-\u2212])?(?:Rp[ \t]*)?"
     r"(?P<amount>\d+(?:[.,]\d+)*)"
     r"(?:[^\S\r\n]*(?P<unit>%|(?:persen|ribu|juta|miliar|triliun)\b))?",
     re.IGNORECASE,
@@ -53,7 +53,9 @@ def numbers_match(
         amount = match["amount"]
         if not INDONESIAN_AMOUNT.fullmatch(amount):
             return False
-        sign = "-" if match["sign"] in ("-", "−") else ""
+        sign = (
+            "-" if match["sign"] in ("-", "\u2212") else ""
+        )
         normalized = amount.replace(".", "").replace(
             ",", "."
         )

@@ -26,4 +26,10 @@ project-includes = ["main.py", "common.py", "insight", "predict", "tests"]
 line-length = 60
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "TCH", "ARG"]
+select = [
+    "E", "F", "I", "UP", "B", "SIM", "TCH", "ARG",
+    "C4", "PERF", "PT", "ASYNC", "FAST", "S", "RUF",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
