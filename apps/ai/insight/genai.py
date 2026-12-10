@@ -29,7 +29,7 @@ MAX_OUTPUT_TOKENS = 2048
 FALLBACK_STATUS_CODES = frozenset(
     {404, 429, 500, 502, 503, 529}
 )
-PROGRAMMING_ERRORS = (
+BUG_ERRORS = (
     TypeError,
     AttributeError,
     LookupError,
@@ -106,16 +106,16 @@ def status_code(error: Exception) -> int | None:
     return None
 
 
-def failure_reason(error: Exception) -> str:
+def error_label(error: Exception) -> str:
     code = status_code(error)
     name = type(error).__name__
     return name if code is None else f"{name} {code}"
 
 
-async def _request_text(
+async def _call_api(
     api_key: str,
     model: str,
-    contents: str,
+    body: str,
     deadline: float,
 ) -> str:
     try:
@@ -129,7 +129,7 @@ async def _request_text(
                     interaction = await (
                         client.interactions.create(
                             model=cast("Model", model),
-                            input=contents,
+                            input=body,
                             system_instruction=(
                                 SYSTEM_PROMPT
                             ),
@@ -150,13 +150,11 @@ async def _request_text(
                     )
     except Exception as error:
         raise InsightUnavailable(
-            f"failed: {failure_reason(error)}",
+            f"failed: {error_label(error)}",
             retryable=(
                 status_code(error) in FALLBACK_STATUS_CODES
             ),
-            unexpected=isinstance(
-                error, PROGRAMMING_ERRORS
-            ),
+            unexpected=isinstance(error, BUG_ERRORS),
         ) from error
     if interaction.status != "completed":
         raise InsightUnavailable(
@@ -165,24 +163,22 @@ async def _request_text(
     return interaction.output_text or ""
 
 
-async def _try_model(
+async def _ask_model(
     api_key: str,
     model: str,
-    contents: str,
-    payload_data: Mapping[str, object],
+    body: str,
+    data: Mapping[str, object],
     deadline: float,
 ) -> InsightResponse:
-    raw = await _request_text(
-        api_key, model, contents, deadline
-    )
+    raw = await _call_api(api_key, model, body, deadline)
     try:
         sections = InsightSections.model_validate_json(raw)
     except ValidationError as error:
         raise InsightUnavailable(
-            f"failed: {failure_reason(error)}"
+            f"failed: {error_label(error)}"
         ) from error
     text = sections.display_text()
-    if not numbers_match(text, payload_data):
+    if not numbers_match(text, data):
         raise InsightUnavailable("number mismatch")
     return InsightResponse(
         source="LLM",
@@ -209,19 +205,19 @@ async def genai_insight(
     payload: InsightRequest,
 ) -> InsightResponse:
     settings = GenaiSettings.from_env()
-    contents = payload.model_dump_json()
-    payload_data = payload.model_dump()
+    body = payload.model_dump_json()
+    data = payload.model_dump()
     loop = asyncio.get_running_loop()
     deadline = loop.time() + LLM_TIMEOUT
     errors: list[InsightUnavailable] = []
     skipped: str | None = None
     for index, model in enumerate(settings.models):
         try:
-            return await _try_model(
+            return await _ask_model(
                 settings.api_key,
                 model,
-                contents,
-                payload_data,
+                body,
+                data,
                 deadline,
             )
         except InsightUnavailable as error:

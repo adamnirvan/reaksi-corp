@@ -396,7 +396,7 @@ def test_expected_failures_log_no_traceback(
         (TimeoutError(), False),
     ],
 )
-def test_request_text_sets_retryable_flag(
+def test_call_api_sets_retryable_flag(
     fake_genai: Install,
     failure: Exception,
     expected_retryable: bool,
@@ -406,7 +406,7 @@ def test_request_text_sets_retryable_flag(
 
     async def call() -> str:
         deadline = asyncio.get_running_loop().time() + 1.0
-        return await genai._request_text(
+        return await genai._call_api(
             "fake-key", "fake-model", "{}", deadline
         )
 
