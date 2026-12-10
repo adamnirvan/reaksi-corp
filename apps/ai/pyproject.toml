@@ -1,0 +1,64 @@
+[project]
+name = "ai-svc"
+version = "0.1.0"
+description = ""
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi>=0.165.2",
+  "google-genai>=3.8.0",
+  "pydantic>=2.14.4",
+  "scalar-fastapi>=1.14.0",
+  "uvicorn>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+  "httpx2>=2.18.0",
+  "hypothesis>=6.170.40",
+  "pyrefly>=1.5.3",
+  "pytest>=9.2.0",
+  "ruff>=0.17.6",
+]
+
+[tool.pytest.ini_options]
+pythonpath = [".", ".local"]
+addopts = "-rxXs --strict-config --strict-markers"
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.pyrefly]
+preset = "strict"
+python-version = "3.13"
+project-includes = ["main.py", "common.py", "insight", "predict"]
+search-path = [".", ".local"]
+
+[tool.ruff]
+line-length = 60
+src = [".", ".local"]
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "F",
+  "I",
+  "UP",
+  "B",
+  "SIM",
+  "TCH",
+  "ARG",
+  "C4",
+  "PERF",
+  "PT",
+  "ASYNC",
+  "FAST",
+  "S",
+  "G",
+  "N",
+  "LOG",
+  "RUF",
+]
+
+[tool.ruff.lint.per-file-ignores]
+".local/tests/*" = ["S101"]
+"insight/schemas.py" = ["N815"]

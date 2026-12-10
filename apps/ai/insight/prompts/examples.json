@@ -1,0 +1,74 @@
+[
+  {
+    "status": "AMAN",
+    "data": {
+      "period": {
+        "total": 3100000
+      },
+      "previousPeriodTotal": null,
+      "analysis": {
+        "status": "AMAN",
+        "safeDailyLimit": 2662963,
+        "warningCodes": []
+      }
+    },
+    "output": {
+      "periodSummary": "Pengeluaran periode ini Rp3.100.000.",
+      "currentCondition": "Kondisi proyek aman.",
+      "safeLimit": "Batas aman pengeluaran harian adalah Rp2.662.963.",
+      "recommendations": [
+        "Cek batas aman harian sebelum menyetujui pembelian."
+      ]
+    }
+  },
+  {
+    "status": "WASPADA",
+    "data": {
+      "period": {
+        "total": 15000000
+      },
+      "previousPeriodTotal": 9000000,
+      "analysis": {
+        "status": "WASPADA",
+        "safeDailyLimit": 2550000,
+        "warningCodes": [
+          "NEAR_BUDGET_LIMIT"
+        ]
+      }
+    },
+    "output": {
+      "periodSummary": "Pengeluaran periode ini Rp15.000.000. Pengeluaran naik dibanding periode sebelumnya.",
+      "currentCondition": "Kondisi proyek perlu diwaspadai. Proyeksi biaya mendekati modal awal.",
+      "safeLimit": "Batas aman pengeluaran harian adalah Rp2.550.000.",
+      "recommendations": [
+        "Utamakan pembelian yang diperlukan agar pekerjaan tetap berjalan."
+      ]
+    }
+  },
+  {
+    "status": "BAHAYA",
+    "data": {
+      "period": {
+        "total": 28000000
+      },
+      "previousPeriodTotal": 12000000,
+      "analysis": {
+        "status": "BAHAYA",
+        "safeDailyLimit": 1750000,
+        "warningCodes": [
+          "PROJECTED_OVERBUDGET",
+          "DAILY_ABOVE_SAFE_LIMIT"
+        ]
+      }
+    },
+    "output": {
+      "periodSummary": "Pengeluaran periode ini Rp28.000.000. Pengeluaran naik dibanding periode sebelumnya.",
+      "currentCondition": "Kondisi proyek dalam bahaya. Proyeksi biaya melebihi modal awal. Biaya hari ini melebihi batas aman harian.",
+      "safeLimit": "Batas aman pengeluaran harian adalah Rp1.750.000.",
+      "recommendations": [
+        "Tunda pembelian yang masih bisa menunggu.",
+        "Tinjau biaya untuk menyelesaikan proyek dan cari pengeluaran yang bisa dikurangi."
+      ]
+    }
+  }
+]
