@@ -17,6 +17,7 @@ from common import (
     Money,
     NonBlank,
     NonnegativeMoney,
+    PositiveMoney,
 )
 
 type Status = Literal["AMAN", "WASPADA", "BAHAYA"]
@@ -40,6 +41,7 @@ IsoDate = Annotated[
         pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
     ),
     AfterValidator(validate_date),
+    Field(json_schema_extra={"format": "date"}),
 ]
 InsightText = Annotated[
     NonBlank, WithJsonSchema({"type": "string"})
@@ -71,7 +73,7 @@ class InsightRequest(ContractModel):
     periodEnd: IsoDate
     totalDays: Day
     dayIndex: Day
-    initialCapital: Annotated[Money, Field(gt=0)]
+    initialCapital: PositiveMoney
     spentToDate: NonnegativeMoney
     remainingCash: Money
     period: Period

@@ -7,6 +7,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    WithJsonSchema,
 )
 
 
@@ -25,9 +26,22 @@ NonBlank = Annotated[
     StringConstraints(strip_whitespace=True, min_length=1),
 ]
 Money = Annotated[
-    int | float, BeforeValidator(validate_money)
+    int | float,
+    BeforeValidator(validate_money),
+    WithJsonSchema({"type": "number"}),
 ]
-NonnegativeMoney = Annotated[Money, Field(ge=0)]
+NonnegativeMoney = Annotated[
+    Money,
+    Field(ge=0),
+    WithJsonSchema({"type": "number", "minimum": 0}),
+]
+PositiveMoney = Annotated[
+    Money,
+    Field(gt=0),
+    WithJsonSchema(
+        {"type": "number", "exclusiveMinimum": 0}
+    ),
+]
 Day = Annotated[int, Field(ge=1)]
 
 

@@ -5,9 +5,9 @@ from pydantic import Field, ValidationInfo, field_validator
 from common import (
     ContractModel,
     Day,
-    Money,
     NonBlank,
     NonnegativeMoney,
+    PositiveMoney,
 )
 
 
@@ -22,7 +22,7 @@ class DayInput(ContractModel):
 class PredictRequest(ContractModel):
     projectId: NonBlank
     totalDays: Day
-    initialCapital: Annotated[Money, Field(gt=0)]
+    initialCapital: PositiveMoney
     days: list[DayInput]
 
     @field_validator("days")
