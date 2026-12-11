@@ -280,5 +280,3 @@ Pastikan backend berhasil berjalan, lalu buka
 Setiap developer harus memiliki environment lokal sendiri. Gunakan
 panduan ini bersama file `.env.example` dan migration yang tersedia di
 repository.
-
-wm davin ridho
