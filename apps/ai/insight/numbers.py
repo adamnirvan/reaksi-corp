@@ -4,35 +4,35 @@ from decimal import Decimal
 
 from pydantic import BaseModel
 
-_WORD_UNITS = r"persen|ribu|jt|juta|miliar|triliun"
-_NUMBER = re.compile(
+_word_units = r"persen|ribu|jt|juta|miliar|triliun"
+_number = re.compile(
     r"(?P<sign>(?<!\d)[+\-\u2212])?(?:Rp[ \t]*)?"
     r"(?P<amount>\d+(?:[.,]\d+)*)"
     r"(?:[^\S\r\n]*"
-    rf"(?P<unit>%|(?:{_WORD_UNITS})\b))?",
+    rf"(?P<unit>%|(?:{_word_units})\b))?",
     re.IGNORECASE,
 )
-_IDR_AMOUNT = re.compile(
+_idr_amount = re.compile(
     r"(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?"
 )
-_UNSUPPORTED_NOTATION = re.compile(
+_unsupported_notation = re.compile(
     r"\d(?:e[+\-]?|\s*/\s*)\d", re.IGNORECASE
 )
-_NON_QUANTITY = re.compile(
+_non_quantity = re.compile(
     r"\b(?:salah[ \t]+satu|satu[ \t]+per[ \t]+satu"
     r"|(?:ke[ \t]*[-\u2013\u2014][ \t]*"
     r"|(?:hari|minggu|bulan|tahun|periode|tahap)[ \t]+"
     r"ke[ \t]+)\d+)\b"
-    rf"(?![.,]\d|[^\S\r\n]*(?:%|(?:{_WORD_UNITS})\b))",
+    rf"(?![.,]\d|[^\S\r\n]*(?:%|(?:{_word_units})\b))",
     re.IGNORECASE,
 )
-_SPELLED_NUMBER = re.compile(
+_spelled_number = re.compile(
     r"\b(?:nol|satu|dua|tiga|empat|lima|enam|tujuh|delapan|"
     r"sembilan|sepuluh|sebelas|seratus|seribu|sejuta|"
     r"semiliar|setriliun|setengah|seperempat)\b",
     re.IGNORECASE,
 )
-_UNIT_EXPONENTS: dict[str, int] = {
+_unit_exponents: dict[str, int] = {
     "%": -2,
     "persen": -2,
     "ribu": 3,
@@ -56,19 +56,11 @@ def field_numbers(
     return amounts
 
 
-def payload_numbers(
-    data: Mapping[str, object],
-) -> set[Decimal]:
-    return set(field_numbers(data).values())
-
-
 def numbers_match(
     text: str, payload: Mapping[str, object]
 ) -> bool:
-    return (
-        _first_rejection(text, payload_numbers(payload))
-        is None
-    )
+    allowed = set(field_numbers(payload).values())
+    return _first_rejection(text, allowed) is None
 
 
 def find_mismatch(
@@ -77,10 +69,10 @@ def find_mismatch(
     section_fields: Mapping[str, tuple[str, ...]],
 ) -> str | None:
     values = field_numbers(payload)
-    for name, content in sections.model_dump().items():
+    for section, content in sections.model_dump().items():
         allowed = {
             values[path]
-            for path in section_fields[name]
+            for path in section_fields[section]
             if path in values
         }
         texts = (
@@ -91,22 +83,22 @@ def find_mismatch(
         for text in texts:
             reason = _first_rejection(text, allowed)
             if reason is not None:
-                return f"{name}: {reason}"
+                return f"{section}: {reason}"
     return None
 
 
 def _first_rejection(
     text: str, allowed: set[Decimal]
 ) -> str | None:
-    if notation := _UNSUPPORTED_NOTATION.search(text):
+    if notation := _unsupported_notation.search(text):
         return f"unsupported notation {notation[0]}"
-    quantities = _NON_QUANTITY.sub("\n", text)
-    if spelled := _SPELLED_NUMBER.search(quantities):
+    quantities = _non_quantity.sub("\n", text)
+    if spelled := _spelled_number.search(quantities):
         return f"spelled number {spelled[0]}"
-    for match in _NUMBER.finditer(quantities):
+    for match in _number.finditer(quantities):
         amount = match["amount"]
         shown = match[0].strip()
-        if not _IDR_AMOUNT.fullmatch(amount):
+        if not _idr_amount.fullmatch(amount):
             return f"malformed amount {shown}"
         sign = (
             "-" if match["sign"] in ("-", "\u2212") else ""
@@ -114,12 +106,10 @@ def _first_rejection(
         normalized = amount.replace(".", "").replace(
             ",", "."
         )
-        exponent = _UNIT_EXPONENTS.get(
+        exponent = _unit_exponents.get(
             (match["unit"] or "").lower(), 0
         )
-        if (
-            Decimal(f"{sign}{normalized}e{exponent}")
-            not in allowed
-        ):
+        value = Decimal(f"{sign}{normalized}e{exponent}")
+        if value not in allowed:
             return f"unsupported value {shown}"
     return None

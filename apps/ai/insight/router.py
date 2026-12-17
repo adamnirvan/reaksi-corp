@@ -3,11 +3,11 @@ import logging
 from fastapi import APIRouter
 
 from common import ErrorResponse
+from insight import schemas
 from insight.errors import GenaiError
 from insight.fallback import fallback_sections
 from insight.genai import ask_genai
-from insight.schemas import InsightRequest, InsightResponse
-from insight.task import INSIGHT_TASK
+from insight.task import insight_task
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1", tags=["insights"])
@@ -47,15 +47,17 @@ router = APIRouter(prefix="/v1", tags=["insights"])
     },
 )
 async def insights(
-    payload: InsightRequest,
-) -> InsightResponse:
+    payload: schemas.InsightRequest,
+) -> schemas.InsightResponse:
     try:
-        answer = await ask_genai(payload, INSIGHT_TASK)
-        return InsightResponse(
+        sections, model = await ask_genai(
+            payload, insight_task
+        )
+        return schemas.InsightResponse(
             source="LLM",
-            sections=answer.sections,
-            text=answer.sections.display_text(),
-            model=answer.model,
+            sections=sections,
+            text=sections.display_text(),
+            model=model,
         )
     except GenaiError as error:
         logger.warning(
@@ -65,7 +67,7 @@ async def insights(
         )
 
     sections = fallback_sections(payload)
-    return InsightResponse(
+    return schemas.InsightResponse(
         source="FALLBACK",
         sections=sections,
         text=sections.display_text(),
