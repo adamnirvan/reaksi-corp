@@ -11,7 +11,7 @@ from insight import body_limit, router
 
 app = fastapi.FastAPI(
     title="Artificial Intelligence Services",
-    docs_url=None,
+    docs_url="/docs/",
     redoc_url=None,
 )
 app.add_middleware(body_limit.RequestBodyLimit)
@@ -84,7 +84,7 @@ async def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-@app.get("/docs", include_in_schema=False)
+@app.get("/scdocs/", include_in_schema=False)
 async def docs() -> responses.HTMLResponse:
     return get_scalar_api_reference(
         openapi_url=app.openapi_url,
