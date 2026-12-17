@@ -9,6 +9,7 @@ from scalar_fastapi import get_scalar_api_reference
 from starlette.exceptions import HTTPException
 
 import common
+from analyze.router import router as analyze_router
 from insight import body_limit, router
 from predict.router import router as forecast_router
 from predict.service import (
@@ -35,6 +36,7 @@ app = fastapi.FastAPI(
 app.add_middleware(body_limit.RequestBodyLimit)
 app.include_router(router.router)
 app.include_router(forecast_router)
+app.include_router(analyze_router)
 
 
 class HealthResponse(common.ContractModel):

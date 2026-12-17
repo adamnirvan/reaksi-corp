@@ -157,6 +157,7 @@ Respons yang diharapkan adalah `{"status":"ok","forecast_model":"ready"}` (atau 
 | `GET /scdocs/` | Menampilkan Scalar untuk dokumentasi OpenAPI; tidak tercantum dalam skema OpenAPI. |
 | `POST /v1/insights` | Membuat ringkasan pengeluaran dalam bahasa Indonesia dengan 4 bagian untuk satu periode proyek. |
 | `POST /v1/forecast` | Memprediksi total pengeluaran 3 hari ke depan (IDR), jatah aman (`limit`), dan `alert`. |
+| `POST /v1/analyze` | Menghitung proyeksi biaya akhir deterministik, `batas_aman_harian`, `status`, `overbudget`, dan `kode_peringatan`. |
 
 ## Contoh `POST /v1/insights`
 
@@ -272,7 +273,43 @@ curl -sS http://127.0.0.1:8000/v1/forecast \
 - Jalankan pengujian dan pemeriksaan dari `apps/ai`:
 
 ```sh
-uv run --locked --extra forecast pytest tests/test_forecast_api.py -v
-uv run --locked --extra forecast ruff check predict main.py tests
+uv run --locked --extra forecast pytest tests -v
+uv run --locked --extra forecast ruff check analyze predict main.py tests
 uv run --locked --extra forecast pyrefly check
 ```
+
+## Contoh `POST /v1/analyze`
+
+```sh
+curl -sS http://127.0.0.1:8000/v1/analyze \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "project_id": "PRJ-001",
+    "modal_awal": 75000000,
+    "durasi_hari": 30,
+    "hari_ke": 10,
+    "biaya_harian": [
+      {"hari": 1, "total": 3900000},
+      {"hari": 2, "total": 3900000},
+      {"hari": 3, "total": 3900000},
+      {"hari": 4, "total": 3900000},
+      {"hari": 5, "total": 3900000},
+      {"hari": 6, "total": 3900000},
+      {"hari": 7, "total": 3900000},
+      {"hari": 8, "total": 4500000},
+      {"hari": 9, "total": 4000000},
+      {"hari": 10, "total": 4200000}
+    ]
+  }'
+```
+
+Respons (`200 OK`):
+
+```json
+{"project_id":"PRJ-001","hari_ke":10,"total_pengeluaran":40000000,"sisa_kas":35000000,"sisa_hari":20,"burn_rate":4233333,"proyeksi_biaya_akhir":124666667,"proyeksi_kelebihan":49666667,"batas_aman_harian":1750000,"rasio_proyeksi":1.6622,"status":"Bahaya","overbudget":true,"kode_peringatan":"PROYEKSI_MELEBIHI_MODAL","skor_risiko":null,"status_model":"belum_tersedia"}
+```
+
+Aturan penentuan status & pembulatan:
+- Status ditentukan dari `rasio_proyeksi` sebelum pembulatan (`< 0.90` → `Aman`, `0.90–1.00` → `Waspada`, `> 1.00` → `Bahaya`).
+- Nominal rupiah dibulatkan ke integer terdekat, `rasio_proyeksi` dibulatkan ke 4 desimal, dan `batas_aman_harian` dibulatkan ke bawah (`null` pada hari terakhir).
+- Jika `hari_ke` bernilai `0` dan `biaya_harian` kosong (`[]`), respons mengembalikan `200` dengan `status: "Belum ada data"` dan `status_model: "dilewati"`.

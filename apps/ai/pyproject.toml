@@ -44,7 +44,13 @@ filterwarnings = ["error"]
 [tool.pyrefly]
 preset = "strict"
 python-version = "3.13"
-project-includes = ["main.py", "common.py", "insight", "predict"]
+project-includes = [
+  "main.py",
+  "common.py",
+  "analyze",
+  "insight",
+  "predict",
+]
 search-path = [".", ".local"]
 
 [tool.ruff]
