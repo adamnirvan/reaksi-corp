@@ -45,7 +45,7 @@ async def _call_api(
             with genai.Client(
                 api_key=api_key,
                 enterprise=False,
-                http_options=config.HTTP_OPTIONS,
+                http_options=config.http_options,
             ) as sdk:
                 async with sdk.aio as client:
                     interaction = await (
@@ -64,7 +64,7 @@ async def _call_api(
                             },
                             generation_config={
                                 "max_output_tokens": (
-                                    config.MAX_OUTPUT_TOKENS
+                                    config.max_output_tokens
                                 ),
                             },
                             store=False,
@@ -75,7 +75,7 @@ async def _call_api(
             f"Failed to call model: {error_label(error)}",
             retryable=(
                 status_code(error)
-                in config.FALLBACK_STATUS_CODES
+                in config.fallback_status_codes
             ),
             unexpected=isinstance(
                 error,
@@ -94,9 +94,8 @@ async def ask_genai(
 ) -> tuple[schemas.InsightSections, str]:
     settings = config.GenaiSettings.from_env()
     body = payload.model_dump_json()
-    data = payload.model_dump()
     loop = asyncio.get_running_loop()
-    deadline = loop.time() + config.LLM_TIMEOUT_SECONDS
+    deadline = loop.time() + config.llm_timeout_sec
     errors: list[GenaiError] = []
     skipped: str | None = None
     for index, model in enumerate(settings.models):
@@ -120,7 +119,9 @@ async def ask_genai(
                     f"{error_label(error)}"
                 ) from error
             mismatch = find_mismatch(
-                sections, data, task.section_fields
+                sections,
+                payload.model_dump(),
+                task.section_fields,
             )
             if mismatch is not None:
                 raise GenaiError(
@@ -131,13 +132,13 @@ async def ask_genai(
             errors.append(error)
             if index + 1 == len(settings.models):
                 break
-            remaining = deadline - loop.time()
             if not error.retryable:
                 skipped = "not retryable"
                 break
+            remaining = deadline - loop.time()
             if (
                 remaining
-                < config.FALLBACK_MIN_REMAINING_SECONDS
+                < config.fallback_min_remaining_sec
             ):
                 floored = (
                     math.floor(max(0.0, remaining) * 100)

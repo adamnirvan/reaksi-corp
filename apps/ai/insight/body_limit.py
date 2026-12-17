@@ -7,7 +7,7 @@ from starlette.exceptions import HTTPException
 if TYPE_CHECKING:
     from starlette import types
 
-MAX_REQUEST_BODY_BYTES = 16 * 1024
+max_request_body_bytes = 16 * 1024
 
 
 class RequestBodyLimit:
@@ -29,15 +29,14 @@ class RequestBodyLimit:
         async def receive_limited() -> types.Message:
             nonlocal received_bytes
             message = await receive()
-            if message["type"] == "http.request":
-                received_bytes += len(
-                    message.get("body", b"")
+            if message["type"] != "http.request":
+                return message
+            received_bytes += len(message.get("body", b""))
+            if received_bytes > max_request_body_bytes:
+                raise HTTPException(
+                    status_code=413,
+                    detail="Request body is too large",
                 )
-                if received_bytes > MAX_REQUEST_BODY_BYTES:
-                    raise HTTPException(
-                        status_code=413,
-                        detail="Request body is too large",
-                    )
             return message
 
         await self.app(scope, receive_limited, send)

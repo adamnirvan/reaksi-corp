@@ -1,5 +1,4 @@
 import logging
-from typing import Literal
 
 from fastapi import APIRouter
 
@@ -8,7 +7,7 @@ from insight import schemas
 from insight.errors import GenaiError
 from insight.fallback import fallback_sections
 from insight.genai import ask_genai
-from insight.task import INSIGHT_TASK
+from insight.task import insight_task
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/v1", tags=["insights"])
@@ -51,26 +50,26 @@ async def insights(
     payload: schemas.InsightRequest,
 ) -> schemas.InsightResponse:
     try:
-        answer = await ask_genai(payload, INSIGHT_TASK)
+        sections, model = await ask_genai(
+            payload, insight_task
+        )
+        return schemas.InsightResponse(
+            source="LLM",
+            sections=sections,
+            text=sections.display_text(),
+            model=model,
+        )
     except GenaiError as error:
         logger.warning(
             "Failed to get a Gemini insight: %s",
             error,
             exc_info=error if error.unexpected else None,
         )
-        answer = None
 
-    source: Literal["LLM", "FALLBACK"]
-    if answer is None:
-        source = "FALLBACK"
-        sections = fallback_sections(payload)
-        model = None
-    else:
-        source = "LLM"
-        sections, model = answer
+    sections = fallback_sections(payload)
     return schemas.InsightResponse(
-        source=source,
+        source="FALLBACK",
         sections=sections,
         text=sections.display_text(),
-        model=model,
+        model=None,
     )

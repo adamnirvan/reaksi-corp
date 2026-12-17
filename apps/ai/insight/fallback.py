@@ -32,12 +32,12 @@ def fallback_sections(
         direction = (total > previous_total) - (
             total < previous_total
         )
-        period_summary += f" {wording.TRENDS[direction]}"
+        period_summary += f" {wording.trends[direction]}"
 
     current_condition = " ".join(
-        [wording.CONDITIONS[analysis.status]]
+        [wording.conditions[analysis.status]]
         + [
-            wording.WARNINGS[code]
+            wording.warnings[code]
             for code in dict.fromkeys(analysis.warningCodes)
         ]
     )
@@ -53,6 +53,6 @@ def fallback_sections(
         currentCondition=current_condition,
         safeLimit=safe_limit,
         recommendations=[
-            wording.RECOMMENDATIONS[analysis.status]
+            wording.recommendations[analysis.status]
         ],
     )

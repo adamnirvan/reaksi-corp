@@ -25,7 +25,7 @@ class HealthResponse(common.ContractModel):
 def invalid_input_response(
     message: str, field: str, *, status_code: int = 422
 ) -> responses.JSONResponse:
-    response = common.ErrorResponse(
+    body = common.ErrorResponse(
         error=common.ApiError(
             code="INVALID_INPUT",
             message=message,
@@ -34,7 +34,7 @@ def invalid_input_response(
     )
     return responses.JSONResponse(
         status_code=status_code,
-        content=response.model_dump(),
+        content=body.model_dump(),
     )
 
 
@@ -42,30 +42,33 @@ def invalid_input_response(
 async def invalid_input(
     _: fastapi.Request, exc: RequestValidationError
 ) -> responses.JSONResponse:
-    error = exc.errors()[0]
+    err = exc.errors()[0]
+    if err["type"] == "json_invalid":
+        return invalid_input_response(err["msg"], "body")
+
     field = ""
-    if error["type"] != "json_invalid":
-        for part in error["loc"][1:]:
-            if isinstance(part, int):
-                field += f"[{part}]"
-            else:
-                field = f"{field}.{part}" if field else part
+    for part in err["loc"][1:]:
+        if isinstance(part, int):
+            field += f"[{part}]"
+        else:
+            field = f"{field}.{part}" if field else part
     return invalid_input_response(
-        error["msg"], field or "body"
+        err["msg"], field or "body"
     )
 
 
 @app.exception_handler(HTTPException)
 async def unreadable_body(
-    request: fastapi.Request, exc: HTTPException
+    req: fastapi.Request, exc: HTTPException
 ) -> responses.Response:
-    if exc.status_code in (400, 413):
-        code = 422 if exc.status_code == 400 else 413
+    if exc.status_code == 400:
+        return invalid_input_response(exc.detail, "body")
+    if exc.status_code == 413:
         return invalid_input_response(
-            exc.detail, "body", status_code=code
+            exc.detail, "body", status_code=413
         )
     return await exception_handlers.http_exception_handler(
-        request, exc
+        req, exc
     )
 
 

@@ -6,15 +6,15 @@ from google.genai import types
 
 from insight.errors import GenaiError
 
-LLM_TIMEOUT_SECONDS = 10.0
-MIN_SERVER_DEADLINE_MS = 10_000
-FALLBACK_MIN_REMAINING_SECONDS = 3.0
-MAX_OUTPUT_TOKENS = 2048
-FALLBACK_STATUS_CODES: frozenset[int] = frozenset(
+llm_timeout_sec = 10.0
+min_server_deadline_ms = 10_000
+fallback_min_remaining_sec = 3.0
+max_output_tokens = 2048
+fallback_status_codes: frozenset[int] = frozenset(
     {404, 429, 500, 502, 503, 529}
 )
-HTTP_OPTIONS = types.HttpOptions(
-    timeout=MIN_SERVER_DEADLINE_MS,
+http_options = types.HttpOptions(
+    timeout=min_server_deadline_ms,
     retry_options=types.HttpRetryOptions(attempts=1),
 )
 

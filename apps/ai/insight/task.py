@@ -1,18 +1,13 @@
-from __future__ import annotations
-
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from string import Template
-from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter
 
 from insight import schemas
-from insight.wording import WARNINGS
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping
+from insight.wording import warnings
 
 
 @dataclass(frozen=True)
@@ -22,8 +17,8 @@ class GenaiTask:
     section_fields: Mapping[str, tuple[str, ...]]
 
 
-PROMPT_DIR = Path(__file__).with_name("prompts")
-SECTION_FIELDS: dict[str, tuple[str, ...]] = {
+prompt_dir = Path(__file__).with_name("prompts")
+section_fields: dict[str, tuple[str, ...]] = {
     "periodSummary": (
         "period.total",
         "period.wage",
@@ -51,31 +46,31 @@ SECTION_FIELDS: dict[str, tuple[str, ...]] = {
         "remainingCash",
     ),
 }
-EXAMPLES = TypeAdapter(
+examples = TypeAdapter(
     list[schemas.PromptExample]
 ).validate_json(
-    (PROMPT_DIR / "examples.json").read_text(
+    (prompt_dir / "examples.json").read_text(
         encoding="utf-8"
     )
 )
-SYSTEM_PROMPT = Template(
-    (PROMPT_DIR / "template.txt").read_text(
+system_prompt = Template(
+    (prompt_dir / "template.txt").read_text(
         encoding="utf-8"
     )
 ).substitute(
     warnings="\n".join(
         f"- {code}: {text}"
-        for code, text in WARNINGS.items()
+        for code, text in warnings.items()
     ),
     examples="\n\n".join(
         f"Contoh {example.status}\n"
         f"Data: {json.dumps(example.data)}\n"
         f"{example.output.model_dump_json(indent=2)}"
-        for example in EXAMPLES
+        for example in examples
     ),
 )
-INSIGHT_TASK = GenaiTask(
+insight_task = GenaiTask(
     sections=schemas.InsightSections,
-    system_prompt=SYSTEM_PROMPT,
-    section_fields=SECTION_FIELDS,
+    system_prompt=system_prompt,
+    section_fields=section_fields,
 )
