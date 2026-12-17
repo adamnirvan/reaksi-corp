@@ -1,12 +1,26 @@
+from __future__ import annotations
+
 import json
+from dataclasses import dataclass
 from pathlib import Path
 from string import Template
+from typing import TYPE_CHECKING
 
 from pydantic import TypeAdapter
 
-from insight.genai import GenaiTask
-from insight.schemas import InsightSections, PromptExample
+from insight import schemas
 from insight.wording import WARNINGS
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+
+@dataclass(frozen=True)
+class GenaiTask:
+    sections: type[schemas.InsightSections]
+    system_prompt: str
+    section_fields: Mapping[str, tuple[str, ...]]
+
 
 PROMPT_DIR = Path(__file__).with_name("prompts")
 SECTION_FIELDS: dict[str, tuple[str, ...]] = {
@@ -37,7 +51,9 @@ SECTION_FIELDS: dict[str, tuple[str, ...]] = {
         "remainingCash",
     ),
 }
-EXAMPLES = TypeAdapter(list[PromptExample]).validate_json(
+EXAMPLES = TypeAdapter(
+    list[schemas.PromptExample]
+).validate_json(
     (PROMPT_DIR / "examples.json").read_text(
         encoding="utf-8"
     )
@@ -59,7 +75,7 @@ SYSTEM_PROMPT = Template(
     ),
 )
 INSIGHT_TASK = GenaiTask(
-    sections=InsightSections,
+    sections=schemas.InsightSections,
     system_prompt=SYSTEM_PROMPT,
     section_fields=SECTION_FIELDS,
 )

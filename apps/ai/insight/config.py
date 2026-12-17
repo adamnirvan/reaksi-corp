@@ -27,13 +27,14 @@ class GenaiSettings:
     @classmethod
     def from_env(cls) -> Self:
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
-        names = (
-            name.strip()
-            for name in os.getenv(
-                "GEMINI_MODELS", ""
-            ).split(",")
+        names = os.getenv("GEMINI_MODELS", "").split(",")
+        models = tuple(
+            dict.fromkeys(
+                name
+                for name in map(str.strip, names)
+                if name
+            )
         )
-        models = tuple(dict.fromkeys(n for n in names if n))
         missing = [
             name
             for name, value in (

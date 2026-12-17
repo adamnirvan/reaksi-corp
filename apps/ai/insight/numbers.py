@@ -56,19 +56,11 @@ def field_numbers(
     return amounts
 
 
-def payload_numbers(
-    data: Mapping[str, object],
-) -> set[Decimal]:
-    return set(field_numbers(data).values())
-
-
 def numbers_match(
     text: str, payload: Mapping[str, object]
 ) -> bool:
-    return (
-        _first_rejection(text, payload_numbers(payload))
-        is None
-    )
+    allowed = set(field_numbers(payload).values())
+    return _first_rejection(text, allowed) is None
 
 
 def find_mismatch(
@@ -77,10 +69,10 @@ def find_mismatch(
     section_fields: Mapping[str, tuple[str, ...]],
 ) -> str | None:
     values = field_numbers(payload)
-    for name, content in sections.model_dump().items():
+    for section, content in sections.model_dump().items():
         allowed = {
             values[path]
-            for path in section_fields[name]
+            for path in section_fields[section]
             if path in values
         }
         texts = (
@@ -91,7 +83,7 @@ def find_mismatch(
         for text in texts:
             reason = _first_rejection(text, allowed)
             if reason is not None:
-                return f"{name}: {reason}"
+                return f"{section}: {reason}"
     return None
 
 
@@ -117,9 +109,7 @@ def _first_rejection(
         exponent = _UNIT_EXPONENTS.get(
             (match["unit"] or "").lower(), 0
         )
-        if (
-            Decimal(f"{sign}{normalized}e{exponent}")
-            not in allowed
-        ):
+        value = Decimal(f"{sign}{normalized}e{exponent}")
+        if value not in allowed:
             return f"unsupported value {shown}"
     return None
