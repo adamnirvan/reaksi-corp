@@ -8,7 +8,7 @@ from pydantic_settings import (
     SettingsConfigDict,
 )
 
-seeds = (1, 2)  # set by README.md
+seeds = (1, 2)
 model_file = "forecast.skops"
 manifest_file = "manifest.json"
 

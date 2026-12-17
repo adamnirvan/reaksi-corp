@@ -76,7 +76,6 @@ select = [
 [tool.ruff.lint.per-file-ignores]
 ".local/tests/*" = ["S101"]
 "insight/schemas.py" = ["N815"]
-"predict/tests/*.py" = ["S101"]
 
 [tool.ruff.lint.pep8-naming]
 extend-ignore-names = ["X", "X_*"]

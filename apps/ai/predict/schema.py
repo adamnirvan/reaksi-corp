@@ -12,9 +12,9 @@ from pydantic import (
     model_validator,
 )
 
-horizon_days = 3  # set by README.md
-cutoff_interval_days = 3  # set by README.md
-max_descriptions = 3  # set by README.md
+horizon_days = 3
+cutoff_interval_days = 3
+max_descriptions = 3
 cost_categories = ("labor", "material", "other")
 
 type _Cost = Annotated[

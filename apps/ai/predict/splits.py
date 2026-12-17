@@ -13,7 +13,7 @@ from predict import schema
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
-_inner_groups = 3  # set by README.md
+_inner_groups = 3
 
 
 @dataclass(frozen=True)

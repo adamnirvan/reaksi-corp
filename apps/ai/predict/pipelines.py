@@ -21,9 +21,9 @@ if TYPE_CHECKING:
     import pandas as pd
     from numpy.typing import NDArray
 
-_text_components = 4  # set by README.md
+_text_components = 4
 min_training_windows = _text_components + 1
-default_ridge_alpha = 1.0  # set by README.md
+default_ridge_alpha = 1.0
 
 
 def fit(

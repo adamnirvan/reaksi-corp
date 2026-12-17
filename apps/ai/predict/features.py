@@ -14,10 +14,10 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 target = "target"
-_week_days = 7  # set by README.md
-_mean_window_days = (_week_days, 28)  # set by README.md
-_labor_lag_weeks = 4  # set by README.md
-_material_terms = re.compile(  # set by README.md
+_week_days = 7
+_mean_window_days = (_week_days, 28)
+_labor_lag_weeks = 4
+_material_terms = re.compile(
     r"tanah|paras|taman|pupuk|pengendalian|hama|obat|steger"
     r"|bbm|rumput|soga|pucuk|merah|rit|phn",
 )

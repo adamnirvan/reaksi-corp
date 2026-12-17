@@ -18,7 +18,17 @@ In PowerShell, pipe input with `Get-Content snapshots.json -Raw | uv run --locke
 uv run --locked --extra forecast ruff check predict
 uv run --locked --extra forecast ruff format --check predict
 uv run --locked --extra forecast pyrefly check
-uv run --locked --extra forecast pytest predict/tests --allow-hosts=127.0.0.1,::1
+```
+
+Clean clones lack private tests. Obtain forecast tests separately and
+place them under `.local/tests/predict` in `apps/ai`.
+Once both private suites are in place, run:
+
+```sh
+uv run --locked --extra forecast pytest .local/tests --allow-hosts=127.0.0.1,::1
+uv run --locked --extra forecast ruff check --no-respect-gitignore main.py common.py insight predict .local/tests
+uv run --locked --extra forecast ruff format --check --no-respect-gitignore main.py common.py insight predict .local/tests
+uv run --locked --extra forecast pyrefly check --config pyproject.toml --preset strict main.py common.py insight predict .local/tests/*.py .local/tests/predict/*.py
 ```
 
 Each snapshot yields three feature rows, which combine into one row in lead order. Features include weekday, lead, 7- and 28-day mean costs, and 7- and 28-day material purchase frequencies. Other features include time since last purchase, mean purchase amount, and weekday lags from up to four weeks of labor history. Preprocessing divides numeric costs by planned daily spend.
