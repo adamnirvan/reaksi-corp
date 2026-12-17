@@ -14,7 +14,7 @@ Model memakai riwayat pengeluaran proyek sampai tanggal `cutoff` untuk memperkir
 
 Saat ini `apps/ai/main.py` melayani `GET /health`, `GET /docs`, dan `POST /v1/insights`. Endpoint HTTP untuk prakiraan belum tersedia.
 
-`apps/ai/.local/forecast-models/` belum berisi `forecast.skops` hasil pelatihan atau `manifest.json`. Folder ekstrak CSV di `apps/ai/.local/forecast-data/` juga belum tersedia. Minta pemilik proyek menyediakan dataset, paket model, atau berkas uji yang disetujui sebelum mencoba melatih model sungguhan. Jika kamu mendapat paket model siap pakai, kamu bisa langsung mencoba prakiraan lewat terminal.
+`apps/ai/models/forecast/` sudah berisi `forecast.skops` dan `manifest.json` yang siap dipakai tanpa perlu melatih ulang. Folder ekstrak CSV di `apps/ai/.local/forecast-data/` belum tersedia. Minta pemilik proyek menyediakan dataset atau berkas uji yang disetujui sebelum mencoba melatih model sungguhan. Kamu bisa langsung mencoba prakiraan lewat terminal menggunakan paket model yang sudah tersedia.
 
 ## Langkah 0: Menyiapkan lingkungan
 
@@ -30,7 +30,7 @@ Salin `.env.example` ke `.env` jika perlu. Periksa variabel lingkungan berikut.
 | --- | --- |
 | `FORECAST_DATA_DIR` | Folder data dengan nilai bawaan `.local/forecast-data`. Isinya `projects/projects.csv`, `attendances/attendances.csv`, dan `expenses/expenses.csv`. Berkas `project_snapshots/project_snapshots.csv` bersifat opsional. |
 | `FORECAST_THROUGH` | Tanggal kalender terakhir dengan data lengkap, dalam format ISO (`YYYY-MM-DD`). Wajib diisi untuk pelatihan. |
-| `FORECAST_MODELS_DIR` | Folder untuk menyimpan dan memuat `forecast.skops` dan `manifest.json`. Nilai bawaannya `.local/forecast-models`. |
+| `FORECAST_MODELS_DIR` | Folder untuk menyimpan dan memuat `forecast.skops` dan `manifest.json`. Nilai bawaannya `models/forecast`. |
 | `FORECAST_VERSION` | Versi rilis model dalam bentuk teks. Nilai bawaannya `3`. |
 
 Jika kamu mendapat dataset yang disetujui dan perlu melatih model, jalankan perintah ini dari `apps/ai`.

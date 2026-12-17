@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     )
     data_dir: Path = Path(".local/forecast-data")
     through: date = date.min
-    models_dir: Path = Path(".local/forecast-models")
+    models_dir: Path = Path("models/forecast")
     version: str = "3"
 
 
