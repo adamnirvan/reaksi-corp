@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Literal
 
 import fastapi
@@ -8,18 +10,36 @@ from starlette.exceptions import HTTPException
 
 import common
 from insight import body_limit, router
+from predict.router import router as forecast_router
+from predict.service import (
+    ForecastState,
+    load_forecast_state,
+)
+
+
+@asynccontextmanager
+async def lifespan(
+    app: fastapi.FastAPI,
+) -> AsyncIterator[None]:
+    """Load the forecast model once at startup."""
+    app.state.forecast_state = load_forecast_state()
+    yield
+
 
 app = fastapi.FastAPI(
     title="Artificial Intelligence Services",
     docs_url="/docs/",
     redoc_url=None,
+    lifespan=lifespan,
 )
 app.add_middleware(body_limit.RequestBodyLimit)
 app.include_router(router.router)
+app.include_router(forecast_router)
 
 
 class HealthResponse(common.ContractModel):
     status: Literal["ok"]
+    forecast_model: Literal["ready", "unavailable"]
 
 
 def invalid_input_response(
@@ -76,12 +96,25 @@ async def unreadable_body(
     "/health",
     summary="Check that service is running",
     description=(
-        "Returns ok when this process answers requests. "
-        "It does not check external services."
+        "Returns ok when this process answers requests "
+        "and reports whether the forecast model is ready."
     ),
 )
-async def health() -> HealthResponse:
-    return HealthResponse(status="ok")
+async def health(req: fastapi.Request) -> HealthResponse:
+    state: ForecastState | None = getattr(
+        req.app.state,
+        "forecast_state",
+        None,
+    )
+    model_status: Literal["ready", "unavailable"] = (
+        "ready"
+        if state is not None and state.ready
+        else "unavailable"
+    )
+    return HealthResponse(
+        status="ok",
+        forecast_model=model_status,
+    )
 
 
 @app.get("/scdocs/", include_in_schema=False)

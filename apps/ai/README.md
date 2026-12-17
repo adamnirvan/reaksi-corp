@@ -3,7 +3,7 @@
 `apps/ai` adalah layanan FastAPI untuk Reaksi Corp, UMKM kontraktor lanskap. Layanan ini punya dua fitur.
 
 - **Insight (`POST /v1/insights`)** memakai Gemini API untuk membuat ringkasan pengeluaran dalam bahasa Indonesia untuk satu periode proyek. Layanan memeriksa angka dalam ringkasan dan memakai aturan tetap sebagai cadangan.
-- **Forecast pengeluaran tiga hari (`predict/`)** memprediksi total pengeluaran proyek dalam IDR untuk tiga hari kalender setelah `cutoff`. Fitur ini juga menghitung alokasi pengeluaran 3 hari (`limit`) dan penanda untuk peninjauan (`alert`). Forecast tersedia lewat CLI. Integrasi HTTP masih tertunda.
+- **Forecast pengeluaran tiga hari (`POST /v1/forecast`)** memprediksi total pengeluaran proyek dalam IDR untuk tiga hari kalender setelah `cutoff`. Fitur ini juga menghitung alokasi pengeluaran 3 hari (`limit`) dan penanda untuk peninjauan (`alert`). Forecast tersedia lewat CLI maupun endpoint HTTP.
 
 ## Masalah yang diselesaikan
 
@@ -122,7 +122,7 @@ Pada eksperimen terpisah dengan `alpha` tetap 1, seed 1 dan 2, 299 jendela, 77 p
 Siapkan Python 3.13+ dan `uv`. Dari `apps/ai`, pasang dependensi.
 
 ```sh
-uv sync
+uv sync --locked --extra forecast
 ```
 
 Untuk memakai Gemini, salin `.env.example` ke `.env` dan isi variabel berikut.
@@ -146,16 +146,17 @@ Periksa apakah layanan sudah siap.
 curl http://127.0.0.1:8000/health
 ```
 
-Respons yang diharapkan adalah `{"status":"ok"}`.
+Respons yang diharapkan adalah `{"status":"ok","forecast_model":"ready"}` (atau `"unavailable"` jika paket model forecast hilang atau rusak).
 
 ## Endpoint
 
 | Endpoint | Kegunaan |
 | --- | --- |
-| `GET /health` | Mengembalikan `{"status":"ok"}` saat layanan siap. |
+| `GET /health` | Mengembalikan `{"status":"ok","forecast_model":"ready" \| "unavailable"}` saat layanan siap. |
 | `GET /docs/` | Menampilkan Swagger UI untuk dokumentasi OpenAPI interaktif. |
 | `GET /scdocs/` | Menampilkan Scalar untuk dokumentasi OpenAPI; tidak tercantum dalam skema OpenAPI. |
 | `POST /v1/insights` | Membuat ringkasan pengeluaran dalam bahasa Indonesia dengan 4 bagian untuk satu periode proyek. |
+| `POST /v1/forecast` | Memprediksi total pengeluaran 3 hari ke depan (IDR), jatah aman (`limit`), dan `alert`. |
 
 ## Contoh `POST /v1/insights`
 
@@ -216,3 +217,62 @@ Layanan juga memakai fallback jika kunci API atau daftar model kosong, Gemini ga
 | `422` | Request tidak valid. `field` berisi nama field pertama yang bermasalah, atau `body` jika JSON tidak valid atau tidak ada. |
 | `400` | Isi request tidak bisa dibaca. |
 | `413` | Isi request melebihi 16 KiB. |
+| `503` | Paket model forecast (`FORECAST_MODELS_DIR`) hilang atau rusak (`MODEL_UNAVAILABLE`). |
+
+## Contoh `POST /v1/forecast`
+
+```sh
+curl -sS http://127.0.0.1:8000/v1/forecast \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "project": "P",
+    "start": "2026-01-01",
+    "end": "2026-01-10",
+    "capital": 1000,
+    "cutoff": "2026-01-03",
+    "days": [
+      {"date": "2026-01-01", "labor": 100, "material": 0, "other": 0},
+      {"date": "2026-01-02", "labor": 0, "material": 0, "other": 0},
+      {"date": "2026-01-03", "labor": 0, "material": 0, "other": 0}
+    ],
+    "descriptions": []
+  }'
+```
+
+Respons (`200 OK`):
+
+```json
+{"project":"P","cutoff":"2026-01-03","forecast":232.93932661101618,"limit":385.7142857142857,"alert":false,"version":"3"}
+```
+
+### Contoh galat (`422`)
+
+```sh
+curl -sS http://127.0.0.1:8000/v1/forecast \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "project": "P",
+    "start": "2026-01-01",
+    "end": "2026-01-06",
+    "capital": 1000,
+    "cutoff": "2026-01-03",
+    "days": [
+      {"date": "2026-01-01", "labor": 100, "material": 0, "other": 0},
+      {"date": "2026-01-02", "labor": 0, "material": 0, "other": 0},
+      {"date": "2026-01-03", "labor": 0, "material": 0, "other": 0}
+    ],
+    "descriptions": []
+  }'
+```
+
+### Model, fallback, dan pengujian
+
+- Model dimuat sekali saat startup dari `FORECAST_MODELS_DIR` (bawaan: `models/forecast`, berisi `forecast.skops` dan `manifest.json`) dengan verifikasi SHA-256.
+- Jika berkas model hilang atau rusak, `POST /v1/insights` tetap berfungsi normal, `GET /health` melaporkan `"forecast_model": "unavailable"`, dan `POST /v1/forecast` mengembalikan `503` (`MODEL_UNAVAILABLE`).
+- Jalankan pengujian dan pemeriksaan dari `apps/ai`:
+
+```sh
+uv run --locked --extra forecast pytest tests/test_forecast_api.py -v
+uv run --locked --extra forecast ruff check predict main.py tests
+uv run --locked --extra forecast pyrefly check
+```
