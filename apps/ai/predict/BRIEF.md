@@ -12,7 +12,7 @@ Model memakai riwayat pengeluaran proyek sampai tanggal `cutoff` untuk memperkir
 
 ## Kondisi saat ini
 
-Saat ini `apps/ai/main.py` melayani `GET /health`, `GET /docs`, dan `POST /v1/insights`. Endpoint HTTP untuk prakiraan belum tersedia.
+Saat ini `apps/ai/main.py` melayani `GET /health`, `GET /docs/` (Swagger UI), `GET /scdocs/` (Scalar), dan `POST /v1/insights`. Endpoint HTTP untuk prakiraan belum tersedia.
 
 `apps/ai/models/forecast/` sudah berisi `forecast.skops` dan `manifest.json` yang siap dipakai tanpa perlu melatih ulang. Folder ekstrak CSV di `apps/ai/.local/forecast-data/` belum tersedia. Minta pemilik proyek menyediakan dataset atau berkas uji yang disetujui sebelum mencoba melatih model sungguhan. Kamu bisa langsung mencoba prakiraan lewat terminal menggunakan paket model yang sudah tersedia.
 
@@ -80,6 +80,17 @@ Periksa aturan masukan saat menyiapkan contoh lain.
 - Isi `days` dengan setiap hari kalender secara berurutan, mulai dari `start` sampai dengan `cutoff`. Sertakan juga hari tanpa pengeluaran. Isi `descriptions` dengan maksimal 3 deskripsi material terbaru, atau gunakan `[]` jika tidak ada.
 
 ## Langkah kerja
+
+### Berkas yang diubah dan tanggung jawab
+
+- Buat berkas baru `apps/ai/predict/router.py`. Berkas ini berisi `APIRouter`, endpoint prakiraan, serta model Pydantic untuk permintaan dan respons. Ikuti pola `apps/ai/insight/router.py`.
+- Ubah `apps/ai/main.py` untuk mengimpor router prakiraan, mendaftarkannya dengan `app.include_router`, dan memuat model prakiraan sekali saat aplikasi mulai lewat `predict.persistence.load()` (misalnya di dalam `lifespan` FastAPI). Simpan model yang sudah dimuat untuk dipakai handler permintaan. Jangan memuat model per permintaan.
+- Endpoint memerlukan kedua perubahan ini: `predict/router.py` mendefinisikan rute, sedangkan `main.py` mendaftarkan rute dan memuat model saat mulai. Mengubah `predict/router.py` saja membuat endpoint tidak dapat diakses dan model tidak dimuat.
+- Pertahankan `GET /health`, `POST /v1/insights`, rute dokumentasi, middleware batas isi permintaan, dan penanganan galat yang sudah ada.
+- Biarkan validasi, penyiapan fitur, dan perhitungan `limit` prakiraan tetap di modul `predict/` yang sudah ada, seperti `schema.py`, `features.py`, dan `predict.py`. Jangan memindahkan logika prakiraan ke `insight/`. Jangan mengubah berkas di `insight/` atau kontrak Insight yang sudah ada.
+- Skema tambahan boleh diletakkan di `apps/ai/predict/router.py` atau `apps/ai/predict/schema.py`. Jangan menambah dependensi baru tanpa kesepakatan.
+- Tes paritas opsional tetap lokal di `.local/tests/` dan tidak di-commit.
+- Koordinasikan perubahan `main.py` dengan pemilik Insight sebelum merge.
 
 ### 1. Coba CLI prakiraan terlebih dahulu
 
