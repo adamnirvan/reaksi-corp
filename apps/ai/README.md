@@ -26,6 +26,44 @@ Data berasal dari cuplikan internal dan sintetis Reaksi Corp untuk prototipe.
 
 Pipeline melewati baris pengeluaran `LABOR` karena upah dan lembur sudah dihitung dari catatan kehadiran.
 
+#### Keterbatasan data
+
+Data latih terdiri dari 10 proyek sintetis yang disusun dari cuplikan internal Reaksi Corp. Data sintetis tidak otomatis anonim, dan hasil pada data ini belum membuktikan manfaat di proyek nyata.
+
+- **Sumber upah berbeda.** Selisih upah antara `attendances.csv` dan buku biaya mengubah status melebihi modal awal untuk P002, P003, P006, dan P008. Data kehadiran menunjukkan empat proyek melebihi modal awal, sedangkan buku biaya menunjukkan enam; empat label berbeda.
+- **Tanggal rencana belum pasti.** Tanggal rencana dan revisi asli belum jelas. Semua 10 tanggal selesai proyek bertepatan dengan transaksi pengeluaran terakhir. Memangkas durasi proyek sebesar 10% mengubah status pelampauan pada 28 dari 328 periode dengan tanggal yang sama.
+- **Kemungkinan informasi masa depan.** Pada 304 dari 367 titik prakiraan, satu catatan penggajian memuat kehadiran sebelum dan sesudah `cutoff`. Jika lembur yang baru dihitung setelah minggu kerja berakhir ikut dimasukkan, AP menjadi 0.487. Sebanyak 104 dari 571 nilai `payrollDetailId` juga mencakup lebih dari satu proyek.
+- **Waktu pencatatan tidak tersedia.** Ekstrak kehadiran dan pengeluaran tidak memuat stempel waktu pencatatan. Tanggal kejadian saja tidak membuktikan kapan staf mengetahui nominal pengeluaran. Horizon 3 hari sintetis belum dikonfirmasi sebagai jendela bisnis yang dapat ditindaklanjuti. Keluaran belum memiliki probabilitas pelampauan atau interval ketidakpastian yang terkalibrasi.
+- **Keragaman proyek terbatas.** Hanya ada dua proyek pemeliharaan. Pelatihan ulang tanpa P002 menurunkan AP dari 0.514 menjadi 0.322. Material Grass dan Soga dibeli bersamaan pada 34 dari 41 lonjakan pengeluaran minimal 2× rencana; dokumen pengadaan belum diperiksa. Menghapus 153 baris kehadiran berupah nol menghasilkan 0 perubahan peringatan.
+- **Alokasi dibagi rata.** Alokasi membagi rencana pengeluaran secara merata per hari. Pembelian besar yang sah dapat memicu `alert` tanpa berarti ada pemborosan atau kecurangan.
+
+#### Kamus data
+
+| Berkas | Kolom | Arti dan satuan |
+| --- | --- | --- |
+| `projects.csv` | `id` | ID proyek (teks) |
+| | `startDate` | Tanggal mulai (`YYYY-MM-DD`) |
+| | `endDate` | Tanggal selesai (`YYYY-MM-DD`) |
+| | `initialCapital` | Modal awal (IDR, lebih besar dari 0) |
+| `expenses.csv` | `id` | ID pengeluaran |
+| | `date` | Tanggal transaksi (`YYYY-MM-DD`) |
+| | `category` | Kategori pengeluaran (teks); baris `LABOR` dilewati karena upah berasal dari kehadiran |
+| | `description` | Deskripsi material (teks) |
+| | `amount` | Nominal (IDR, lebih besar dari atau sama dengan 0) |
+| | `projectId` | ID proyek |
+| `attendances.csv` | `id` | ID kehadiran |
+| | `date` | Tanggal (`YYYY-MM-DD`) |
+| | `status` | Status kehadiran (teks) |
+| | `dailyWage` | Upah harian (IDR) |
+| | `overtimeAmount` | Upah lembur (IDR) |
+| | `workerId` | ID pekerja |
+| | `projectId` | ID proyek |
+| `project_snapshots.csv` | `projectId` | ID proyek |
+| | `evaluationDate` | Tanggal evaluasi (`YYYY-MM-DD`) |
+| | `cumulativeCost` | Akumulasi biaya (IDR, lebih besar dari atau sama dengan 0) |
+
+Biaya tenaga kerja dihitung dari `dailyWage + overtimeAmount`. Berkas `project_snapshots.csv` bersifat opsional dan hanya untuk audit.
+
 ### Preprocessing dan pencegahan kebocoran data
 
 - **Fitur numerik.** Pipeline memakai hari dalam minggu, *lead day* (1–3), rata-rata biaya selama 7 dan 28 hari, serta frekuensi pembelian material selama 7 dan 28 hari. Fitur lain mencakup waktu sejak pembelian terakhir, rata-rata nilai pembelian, dan biaya tenaga kerja pada hari yang sama hingga 4 minggu ke belakang. Pipeline membagi nilai biaya dengan rencana pengeluaran harian (`capital` dibagi jumlah hari rencana, termasuk tanggal awal dan akhir).
@@ -39,13 +77,17 @@ Satu `Ridge` regression di dalam `Pipeline` scikit-learn memprediksi total penge
 
 Tuning memakai `skrub` dan `Optuna` dengan `RandomSampler`, seed `1`, dan `12` percobaan. Sampler mengambil nilai `alpha` untuk `Ridge` dari `0.01` hingga `100` dengan distribusi log-uniform. Tujuannya memaksimalkan Average Precision dari gabungan hasil validasi.
 
+Pada 12 percobaan, `alpha` terpilih 0.466 dengan Average Precision gabungan 0.310. Semua percobaan berada pada 0.309–0.310. Pencarian memakai 367 jendela dari 10 proyek dan 17 blok; dua fold dikeluarkan dengan alasan `no_resolved_train_windows`, dan sampler tidak pernah mengambil nilai `alpha` 1.0. Perbedaan skor antar nilai `alpha` yang diuji kecil. Skor ini berasal dari pemilihan pada fold pengembangan untuk resep saat ini dan tidak sebanding langsung dengan tabel perbandingan.
+
 ### Ketidakseimbangan kelas
 
-Dari 299 jendela sintetis yang dinilai, `77` (~25.8%) melampaui alokasi 3 hari. Karena kejadian ini merupakan kelas minoritas, pemeringkatan model memakai Average Precision (PR-AUC) agar penilaian berfokus pada deteksi pelampauan. Akurasi keseluruhan bisa tetap tinggi meski model melewatkan banyak kejadian tersebut.
+Label positif berarti total pengeluaran aktual selama 3 hari kalender berikutnya melebihi alokasi 3 hari. Dari 367 jendela yang memenuhi syarat, 299 jendela mendapat skor dan 68 dikeluarkan karena riwayat pelatihan sebelumnya belum cukup. Sebanyak 77 dari 299 jendela yang dinilai (~25.8%) melampaui alokasi.
+
+Kejadian ini kelas minoritas. Akurasi keseluruhan bisa tetap tinggi meskipun model melewatkan banyak pelampauan. Pipeline tidak memakai resampling maupun bobot kelas. Penanganannya memakai Average Precision (PR-AUC) sebagai metrik pemeringkatan dan aturan tetap `alert = forecast > limit`. Keluaran berupa peringkat dan penanda tinjauan. Probabilitas dan interval ketidakpastian yang terkalibrasi belum tersedia.
 
 ### Perbandingan model
 
-Evaluasi mencakup 10 proyek sintetis dan 367 jendela yang memenuhi syarat. Sebanyak 299 jendela mendapat skor dan 68 dikeluarkan karena riwayatnya kurang. Dari jendela yang dinilai, 77 melampaui alokasi.
+Evaluasi ini bersifat earlier-only: model hanya dilatih dengan jendela sebelum titik evaluasi. Evaluasi mencakup 10 proyek sintetis dan 367 jendela yang memenuhi syarat. Sebanyak 299 jendela mendapat skor dan 68 dikeluarkan karena riwayatnya kurang. Dari jendela yang dinilai, 77 melampaui alokasi.
 
 | Metode | Average Precision | Pelampauan alokasi terdeteksi dari 82 peninjauan | MAE berbobot setara per proyek |
 | --- | ---: | ---: | ---: |
@@ -53,8 +95,16 @@ Evaluasi mencakup 10 proyek sintetis dan 367 jendela yang memenuhi syarat. Seban
 | Weekly repeat (pola minggu lalu) | 0.333 | 30 | Rp3.090m |
 | Robust regression (seed 17) | 0.340 | 23 | Rp2.488m |
 | Material-text components (seed 17) | 0.380 | 28 | Rp2.589m |
+| TabICL (seed 17) | 0.314 | 23 | Rp3.117m |
+| TabPFN (seed 17) | 0.300 | 23 | Rp2.948m |
+| GRU (seed 17) | 0.279 | 18 | Rp2.881m |
+| FLAML AutoML (seed 17) | 0.333 | 23 | Rp2.657m |
 
-Metode terbaik berbeda di tiap metrik. Manfaat forecast di lapangan masih perlu diuji dengan data proyek nyata.
+Metode terbaik berbeda di tiap metrik. Material-text components tetap memiliki Average Precision tertinggi (0.380), sedangkan robust regression memiliki MAE terendah (Rp2.488m). Tidak ada metode tambahan yang mengungguli keduanya sekaligus. Empat baris tambahan memakai seed 17; seed lain tidak dilaporkan.
+
+Angka 82 peninjauan adalah anggaran tinjauan retrospektif yang sama. Tinjauan lapangan belum dihitung. Manfaat forecast di lapangan masih perlu diuji dengan data proyek nyata.
+
+Pada eksperimen terpisah dengan `alpha` tetap 1, seed 1 dan 2, 299 jendela, 77 pelampauan, 10 proyek sintetis, 35 fold, dan 68 jendela yang dikeluarkan, Ridge satu total dengan fitur numerik saja mencapai AP 0.329, 26 deteksi dalam 82 peninjauan, dan MAE Rp2.750m. Dengan fitur teks saja, AP menjadi 0.356, deteksi 30, dan MAE Rp2.787m. Pipeline empat komponen teks mencapai AP 0.380, 28 deteksi, dan MAE Rp2.589m. Model teks tunggal kehilangan 0.024 AP dibanding empat komponen; selisih ini di bawah ambang praktis 0.03 yang ditetapkan sebelum eksperimen. Hasil ini belum menguji kesetaraan. Pada aturan `forecast > limit`, model teks tunggal menangkap 32 pelampauan dengan 54 alarm palsu, sedangkan empat komponen menangkap 26 pelampauan dengan 43 alarm palsu.
 
 ### Alasan memilih satu pipeline Ridge
 
@@ -103,8 +153,9 @@ Respons yang diharapkan adalah `{"status":"ok"}`.
 | Endpoint | Kegunaan |
 | --- | --- |
 | `GET /health` | Mengembalikan `{"status":"ok"}` saat layanan siap. |
+| `GET /docs/` | Menampilkan Swagger UI untuk dokumentasi OpenAPI interaktif. |
+| `GET /scdocs/` | Menampilkan Scalar untuk dokumentasi OpenAPI; tidak tercantum dalam skema OpenAPI. |
 | `POST /v1/insights` | Membuat ringkasan pengeluaran dalam bahasa Indonesia dengan 4 bagian untuk satu periode proyek. |
-| `GET /docs` | Menampilkan dokumentasi OpenAPI interaktif lewat Scalar. |
 
 ## Contoh `POST /v1/insights`
 
