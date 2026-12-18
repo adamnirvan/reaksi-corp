@@ -139,16 +139,22 @@ export default function WorkersPage() {
   }
 
   async function handleCreateSubmit(values: CreateValues) {
-    await createMutation.mutateAsync({
-      name: values.name,
-      ...(values.phone ? { phone: values.phone } : {}),
-      ...(values.defaultJobTitle ? { defaultJobTitle: values.defaultJobTitle } : {}),
-      ...(isDirector && values.defaultDailyWage
-        ? { defaultDailyWage: values.defaultDailyWage }
-        : {}),
-    });
-    createForm.reset();
-    setCreateOpen(false);
+    try {
+      await createMutation.mutateAsync({
+        name: values.name,
+        ...(values.phone ? { phone: values.phone } : {}),
+        ...(values.defaultJobTitle
+          ? { defaultJobTitle: values.defaultJobTitle }
+          : {}),
+        ...(isDirector && values.defaultDailyWage
+          ? { defaultDailyWage: values.defaultDailyWage }
+          : {}),
+      });
+      createForm.reset();
+      setCreateOpen(false);
+    } catch {
+      // Ditangani oleh onError toast pada useCreateWorker
+    }
   }
 
   async function handleEditSubmit(values: EditValues) {
@@ -161,18 +167,22 @@ export default function WorkersPage() {
   }
 
   async function submitEdit(id: string, values: EditValues) {
-    await updateMutation.mutateAsync({
-      id,
-      data: {
-        name: values.name,
-        phone: values.phone || null,
-        defaultJobTitle: values.defaultJobTitle || null,
-        defaultDailyWage: values.defaultDailyWage,
-        isActive: values.isActive,
-      },
-    });
-    setEditingWorker(null);
-    setPendingDeactivate(null);
+    try {
+      await updateMutation.mutateAsync({
+        id,
+        data: {
+          name: values.name,
+          phone: values.phone || null,
+          defaultJobTitle: values.defaultJobTitle || null,
+          defaultDailyWage: values.defaultDailyWage,
+          isActive: values.isActive,
+        },
+      });
+      setEditingWorker(null);
+      setPendingDeactivate(null);
+    } catch {
+      // Ditangani oleh onError toast pada useUpdateWorker
+    }
   }
 
   function promptQuickDeactivate(worker: Worker) {
@@ -189,10 +199,14 @@ export default function WorkersPage() {
   }
 
   async function quickActivate(worker: Worker) {
-    await updateMutation.mutateAsync({
-      id: worker.id,
-      data: { isActive: true },
-    });
+    try {
+      await updateMutation.mutateAsync({
+        id: worker.id,
+        data: { isActive: true },
+      });
+    } catch {
+      // Ditangani oleh onError toast pada useUpdateWorker
+    }
   }
 
   return (

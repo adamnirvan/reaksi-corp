@@ -302,15 +302,19 @@ export default function DailyReportsPage() {
       return;
     }
 
-    await createReportMutation.mutateAsync({
-      projectId: effectiveProjectId,
-      date: formDate,
-      ...(attendances.length > 0 ? { attendances } : {}),
-      ...(expenses.length > 0 ? { expenses } : {}),
-    });
+    try {
+      await createReportMutation.mutateAsync({
+        projectId: effectiveProjectId,
+        date: formDate,
+        ...(attendances.length > 0 ? { attendances } : {}),
+        ...(expenses.length > 0 ? { expenses } : {}),
+      });
 
-    setSelectedDate(formDate);
-    setDialogOpen(false);
+      setSelectedDate(formDate);
+      setDialogOpen(false);
+    } catch {
+      // Ditangani oleh onError toast pada useCreateDailyReport
+    }
   }
 
   return (

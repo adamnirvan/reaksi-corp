@@ -11,14 +11,28 @@ import { CreateSupervisorDto } from './dto/create-supervisor.dto.js';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async findAllSupervisors() {
+    return this.prisma.user.findMany({
+      where: { role: 'SUPERVISOR' },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
+
   async createSupervisor(dto: CreateSupervisorDto) {
     const hashedPassword = await argon2.hash(dto.password);
+    const email = dto.email.trim().toLowerCase();
 
     try {
       return await this.prisma.user.create({
         data: {
-          name: dto.name,
-          email: dto.email,
+          name: dto.name.trim(),
+          email,
           password: hashedPassword,
           role: 'SUPERVISOR',
         },

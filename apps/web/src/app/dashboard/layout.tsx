@@ -96,10 +96,22 @@ function DashboardLayoutInner({ children }: { children: React.ReactNode }) {
           <SidebarHeader className="p-4">
             <Link
               href="/dashboard"
-              className="flex items-center gap-3 rounded-xl focus-visible:outline-none"
+              className="flex items-center gap-3 rounded-xl px-1 py-0.5 focus-visible:outline-none"
             >
-              <div className="w-28 rounded-xl bg-white p-1.5 shadow-xs ring-1 ring-border/50">
-                <img src="/logo.png" alt="Reaksi Corp" className="block w-full" />
+              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white p-1.5 shadow-xs ring-1 ring-border/50">
+                <img
+                  src="/logo.png"
+                  alt="Logo Reaksi Corp"
+                  className="size-full object-contain"
+                />
+              </div>
+              <div className="grid min-w-0 leading-tight">
+                <span className="truncate font-display text-lg font-semibold tracking-tight text-sidebar-foreground">
+                  Reaksi Corp
+                </span>
+                <span className="truncate text-[11px] text-muted-foreground">
+                  Manajemen Proyek
+                </span>
               </div>
             </Link>
           </SidebarHeader>

@@ -77,7 +77,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Mengambil daftar akun Supervisor */
+        get: operations["UsersController_findAllSupervisors"];
         put?: never;
         /** Membuat akun Supervisor baru */
         post: operations["UsersController_createSupervisor"];
@@ -119,7 +120,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Memperbarui data proyek (Director) */
+        patch: operations["ProjectsController_update"];
         trace?: never;
     };
     "/api/v1/workers": {
@@ -381,14 +383,6 @@ export interface components {
             accessToken: string;
             user: components["schemas"]["LoginUserDto"];
         };
-        CreateSupervisorDto: {
-            /** @example Supervisor Pertama */
-            name: string;
-            /** @example supervisor@reaksi-corp.com */
-            email: string;
-            /** @example Supervisor123! */
-            password: string;
-        };
         SupervisorResponseDto: {
             /** @example uuid-user-456 */
             id: string;
@@ -401,6 +395,14 @@ export interface components {
              * @enum {string}
              */
             role: "SUPERVISOR";
+        };
+        CreateSupervisorDto: {
+            /** @example Supervisor Pertama */
+            name: string;
+            /** @example supervisor@reaksi-corp.com */
+            email: string;
+            /** @example Supervisor123! */
+            password: string;
         };
         CreateProjectDto: {
             /** @example Perawatan Taman Summarecon */
@@ -464,6 +466,44 @@ export interface components {
             /** @example 3 */
             warrantyDuration: number;
             supervisor: components["schemas"]["ProjectSupervisorDto"];
+        };
+        UpdateProjectDto: {
+            /** @example Perawatan Taman Summarecon */
+            name?: string;
+            /** @example Perawatan taman dan pohon */
+            description?: string | null;
+            /**
+             * Format: date
+             * @example 2026-12-01
+             */
+            startDate?: string;
+            /**
+             * Format: date
+             * @example 2027-03-01
+             */
+            endDate?: string;
+            /**
+             * @description Nilai kontrak dalam rupiah
+             * @example 200000000
+             */
+            contractValue?: string;
+            /**
+             * @description Modal awal perusahaan dalam rupiah
+             * @example 150000000
+             */
+            initialCapital?: string;
+            /**
+             * @description Persentase retensi proyek (%)
+             * @example 10.00
+             */
+            retentionRate?: string;
+            /**
+             * @description Masa garansi dalam bulan
+             * @example 3
+             */
+            warrantyDuration?: number;
+            /** @example supervisor@reaksi-corp.com */
+            supervisorEmail?: string;
         };
         CreateWorkerDto: {
             /** @example Budi Santoso */
@@ -743,6 +783,40 @@ export interface operations {
             };
         };
     };
+    UsersController_findAllSupervisors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Daftar supervisor berhasil diambil */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupervisorResponseDto"][];
+                };
+            };
+            /** @description Token tidak valid atau tidak tersedia */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Hanya Director yang dapat melihat daftar Supervisor */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     UsersController_createSupervisor: {
         parameters: {
             query?: never;
@@ -889,6 +963,54 @@ export interface operations {
                 content?: never;
             };
             /** @description Proyek tidak ditemukan atau tidak memiliki akses */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ProjectsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description UUID proyek */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProjectDto"];
+            };
+        };
+        responses: {
+            /** @description Proyek berhasil diperbarui */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectResponseDto"];
+                };
+            };
+            /** @description Token tidak valid atau tidak tersedia */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Hanya Director yang dapat mengubah proyek */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Proyek atau supervisor tidak ditemukan */
             404: {
                 headers: {
                     [name: string]: unknown;

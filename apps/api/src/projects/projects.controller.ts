@@ -3,6 +3,8 @@ import {
   Controller,
   Get,
   Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -26,6 +28,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 
 import { ProjectsService } from './projects.service.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
+import { UpdateProjectDto } from './dto/update-project.dto.js';
 import { ProjectResponseDto } from './dto/project-response.dto.js';
 
 @ApiTags('Projects')
@@ -93,5 +96,33 @@ export class ProjectsController {
     @CurrentUser() user: any,
   ) {
     return this.projectsService.findOne(id, user);
+  }
+
+  @Patch(':id')
+  @Roles('DIRECTOR')
+  @ApiOperation({ summary: 'Memperbarui data proyek (Director)' })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID proyek',
+    example: 'uuid-project-123',
+  })
+  @ApiOkResponse({
+    description: 'Proyek berhasil diperbarui',
+    type: ProjectResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Token tidak valid atau tidak tersedia',
+  })
+  @ApiForbiddenResponse({
+    description: 'Hanya Director yang dapat mengubah proyek',
+  })
+  @ApiNotFoundResponse({
+    description: 'Proyek atau supervisor tidak ditemukan',
+  })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateProjectDto,
+  ) {
+    return this.projectsService.update(id, dto);
   }
 }

@@ -9,6 +9,12 @@ export type Project = Omit<
 };
 
 export type CreateProjectInput = components["schemas"]["CreateProjectDto"];
+export type UpdateProjectInput = Omit<
+  components["schemas"]["UpdateProjectDto"],
+  "description"
+> & {
+  description?: string | null;
+};
 export type CreateSupervisorInput = components["schemas"]["CreateSupervisorDto"];
 export type SupervisorResponse = components["schemas"]["SupervisorResponseDto"];
 
@@ -25,6 +31,17 @@ export function createProject(input: CreateProjectInput) {
     method: "POST",
     body: JSON.stringify(input),
   });
+}
+
+export function updateProject(id: string, input: UpdateProjectInput) {
+  return api<Project>(`/projects/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function getSupervisors() {
+  return api<SupervisorResponse[]>("/users/supervisors");
 }
 
 export function createSupervisor(input: CreateSupervisorInput) {

@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CalendarRange, User } from "lucide-react";
+import { ArrowLeft, CalendarRange, Pencil, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,6 +36,7 @@ import { useUser } from "@/features/auth/user-context";
 import { useProjectCashflow } from "@/features/cashflow/hooks";
 import { useExpenses } from "@/features/expenses/hooks";
 import { useProject } from "@/features/projects/hooks";
+import { ProjectFormDialog } from "@/features/projects/project-dialogs";
 import { formatDate, idr, parseCalendarDate, toDateParam } from "@/lib/format";
 
 function ProjectDetailContent() {
@@ -54,6 +55,7 @@ function ProjectDetailContent() {
 
   const [periodStart, setPeriodStart] = useState("");
   const [periodEnd, setPeriodEnd] = useState("");
+  const [editOpen, setEditOpen] = useState(false);
   const effectiveStart = periodStart || project?.startDate.slice(0, 10) || "";
   const effectiveEnd = periodEnd || project?.endDate.slice(0, 10) || "";
 
@@ -106,6 +108,12 @@ function ProjectDetailContent() {
             <p className="text-sm text-muted-foreground">{project.description}</p>
           )}
         </div>
+        {isDirector && (
+          <Button variant="outline" onClick={() => setEditOpen(true)}>
+            <Pencil className="mr-1.5 size-4" />
+            Edit Proyek
+          </Button>
+        )}
       </div>
 
       {/* Info Proyek */}
@@ -454,6 +462,12 @@ function ProjectDetailContent() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <ProjectFormDialog
+        open={editOpen}
+        onOpenChange={setEditOpen}
+        project={project}
+      />
     </div>
   );
 }

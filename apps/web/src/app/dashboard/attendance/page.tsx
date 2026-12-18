@@ -184,21 +184,25 @@ export default function AttendancePage() {
   async function handleSubmitDaily() {
     if (!effectiveProjectId || selectedRecords.length === 0) return;
     setLastSavedCount(null);
-    const saved = await createMutation.mutateAsync({
-      projectId: effectiveProjectId,
-      date: inputDate,
-      records: selectedRecords,
-    });
-    setLastSavedCount(saved.length);
-    setDrafts((prev) => {
-      const next = { ...prev };
-      for (const r of selectedRecords) {
-        if (next[r.workerId]) {
-          next[r.workerId] = { ...next[r.workerId], selected: false };
+    try {
+      const saved = await createMutation.mutateAsync({
+        projectId: effectiveProjectId,
+        date: inputDate,
+        records: selectedRecords,
+      });
+      setLastSavedCount(saved.length);
+      setDrafts((prev) => {
+        const next = { ...prev };
+        for (const r of selectedRecords) {
+          if (next[r.workerId]) {
+            next[r.workerId] = { ...next[r.workerId], selected: false };
+          }
         }
-      }
-      return next;
-    });
+        return next;
+      });
+    } catch {
+      // Ditangani oleh onError toast pada useCreateDailyAttendance
+    }
   }
 
   // History data & client-side range/worker filtering
@@ -238,17 +242,21 @@ export default function AttendancePage() {
     e.preventDefault();
     if (!editing) return;
     const isPresent = editStatus === "PRESENT";
-    await updateMutation.mutateAsync({
-      id: editing.id,
-      data: {
-        status: editStatus,
-        jobTitle: editJobTitle.trim() || undefined,
-        overtimeHours: isPresent ? editOvertimeHours.trim() || "0" : "0",
-        dailyWage: isPresent ? editDailyWage.trim() || "0" : "0",
-        overtimeAmount: isPresent ? editOvertimeAmount.trim() || "0" : "0",
-      },
-    });
-    setEditing(null);
+    try {
+      await updateMutation.mutateAsync({
+        id: editing.id,
+        data: {
+          status: editStatus,
+          jobTitle: editJobTitle.trim() || undefined,
+          overtimeHours: isPresent ? editOvertimeHours.trim() || "0" : "0",
+          dailyWage: isPresent ? editDailyWage.trim() || "0" : "0",
+          overtimeAmount: isPresent ? editOvertimeAmount.trim() || "0" : "0",
+        },
+      });
+      setEditing(null);
+    } catch {
+      // Ditangani oleh onError toast pada useUpdateAttendance
+    }
   }
 
   return (

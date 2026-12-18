@@ -51,8 +51,22 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-screen bg-background md:grid-cols-[1.1fr_1fr]">
       <section className="flex flex-col justify-center gap-6 bg-primary p-8 text-primary-foreground md:p-14">
-        <div className="w-40 rounded-xl bg-white p-2 shadow-xl">
-          <img src="/logo.png" alt="Reaksi Corp" className="block w-full" />
+        <div className="flex items-center gap-4">
+          <div className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-white p-2 shadow-xl">
+            <img
+              src="/logo.png"
+              alt="Logo Reaksi Corp"
+              className="size-full object-contain"
+            />
+          </div>
+          <div className="grid leading-tight">
+            <span className="font-display text-2xl font-semibold tracking-tight md:text-3xl">
+              Reaksi Corp
+            </span>
+            <span className="text-sm text-primary-foreground/80">
+              Sistem Proyek &amp; Arus Kas
+            </span>
+          </div>
         </div>
         <h1 className="max-w-[15ch] font-display text-4xl leading-[1.1] font-semibold md:text-5xl">
           Proyek, pekerja, dan kas dalam satu layar.
