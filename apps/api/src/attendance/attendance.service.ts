@@ -7,7 +7,10 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
-import { AttendanceStatus } from '../generated/prisma/enums.js';
+import {
+  AttendanceStatus,
+  ProjectStatus,
+} from '../generated/prisma/enums.js';
 
 import { CreateDailyAttendanceDto } from './dto/create-daily-attendance.dto.js';
 import { UpdateAttendanceDto } from './dto/update-attendance.dto.js';
@@ -32,7 +35,7 @@ export class AttendanceService {
           ? {}
           : { supervisorId: user.sub }),
       },
-      select: { id: true },
+      select: { id: true, status: true },
     });
 
     if (!project) {
@@ -73,7 +76,12 @@ export class AttendanceService {
   }
 
   async createDaily(dto: CreateDailyAttendanceDto, user: AuthUser) {
-    await this.verifyProjectAccess(dto.projectId, user);
+    const project = await this.verifyProjectAccess(dto.projectId, user);
+    if (project.status === ProjectStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Proyek sudah selesai (COMPLETED). Presensi baru tidak dapat ditambahkan.',
+      );
+    }
 
     const workerIds = dto.records.map((record) => record.workerId);
 
@@ -237,10 +245,19 @@ export class AttendanceService {
           ? {}
           : { project: { supervisorId: user.sub } }),
       },
+      include: {
+        project: { select: { status: true } },
+      },
     });
 
     if (!attendance) {
       throw new NotFoundException('Data presensi tidak ditemukan');
+    }
+
+    if (attendance.project?.status === ProjectStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Proyek sudah selesai (COMPLETED). Presensi tidak dapat diubah.',
+      );
     }
 
     if (attendance.payrollDetailId) {

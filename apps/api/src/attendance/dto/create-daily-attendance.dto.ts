@@ -12,13 +12,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
-
-enum AttendanceStatus {
-  PRESENT = 'PRESENT',
-  ABSENT = 'ABSENT',
-  SICK = 'SICK',
-  LEAVE = 'LEAVE',
-}
+import { AttendanceStatus } from '../../generated/prisma/enums.js';
 
 export class AttendanceRecordDto {
   @ApiProperty({ example: 'uuid-worker-123' })

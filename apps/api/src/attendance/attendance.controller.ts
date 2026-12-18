@@ -41,7 +41,7 @@ export class AttendanceController {
   ) {}
 
   @Post()
-  @Roles('DIRECTOR', 'SUPERVISOR')
+  @Roles('SUPERVISOR')
   @ApiOperation({
     summary: 'Mencatat kehadiran banyak pekerja dalam satu submit',
   })
@@ -111,7 +111,7 @@ export class AttendanceController {
   }
 
   @Patch(':id')
-  @Roles('DIRECTOR', 'SUPERVISOR')
+  @Roles('SUPERVISOR')
   @ApiOperation({
     summary: 'Memperbarui catatan presensi',
   })
