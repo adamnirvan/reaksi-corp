@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ProjectStatus } from '../generated/prisma/enums.js';
 
 import { CreateDailyExpenseDto } from './dto/create-daily-expense.dto.js';
 import { UpdateExpenseDto } from './dto/update-expense.dto.js';
@@ -30,7 +31,7 @@ export class ExpensesService {
           ? {}
           : { supervisorId: user.sub }),
       },
-      select: { id: true },
+      select: { id: true, status: true },
     });
 
     if (!project) {
@@ -56,7 +57,12 @@ export class ExpensesService {
     dto: CreateDailyExpenseDto,
     user: AuthUser,
   ) {
-    await this.verifyProjectAccess(dto.projectId, user);
+    const project = await this.verifyProjectAccess(dto.projectId, user);
+    if (project.status === ProjectStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Proyek sudah selesai (COMPLETED). Pengeluaran baru tidak dapat ditambahkan.',
+      );
+    }
 
     dto.records.forEach((record) => {
       this.validateAmount(record.amount);
@@ -161,11 +167,20 @@ export class ExpensesService {
           ? {}
           : { project: { supervisorId: user.sub } }),
       },
+      include: {
+        project: { select: { status: true } },
+      },
     });
 
     if (!expense) {
       throw new NotFoundException(
         'Data pengeluaran tidak ditemukan',
+      );
+    }
+
+    if (expense.project?.status === ProjectStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Proyek sudah selesai (COMPLETED). Pengeluaran tidak dapat diubah.',
       );
     }
 
