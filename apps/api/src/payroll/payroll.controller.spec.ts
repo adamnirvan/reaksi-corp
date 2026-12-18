@@ -1,18 +1,27 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { describe, expect, it } from 'vitest';
+import { Reflector } from '@nestjs/core';
+
+import { ROLES_KEY } from '../auth/decorators/roles.decorator.js';
 import { PayrollController } from './payroll.controller.js';
 
-describe('PayrollController', () => {
-  let controller: PayrollController;
+describe('PayrollController Authorization', () => {
+  const reflector = new Reflector();
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [PayrollController],
-    }).compile();
+  it('restricts all Payroll endpoints strictly to DIRECTOR role', () => {
+    const methods: Array<keyof PayrollController> = [
+      'create',
+      'findAll',
+      'getSummary',
+      'findOne',
+    ];
 
-    controller = module.get<PayrollController>(PayrollController);
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+    for (const method of methods) {
+      const roles = reflector.get<string[]>(
+        ROLES_KEY,
+        PayrollController.prototype[method],
+      );
+      expect(roles).toEqual(['DIRECTOR']);
+      expect(roles).not.toContain('SUPERVISOR');
+    }
   });
 });
