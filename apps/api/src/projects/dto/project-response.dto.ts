@@ -39,6 +39,18 @@ export class ProjectResponseDto {
   @ApiProperty({ example: 3 })
   warrantyDuration: number;
 
+  @ApiProperty({ enum: ['ACTIVE', 'RETENTION', 'COMPLETED'], example: 'ACTIVE' })
+  status: string;
+
+  @ApiPropertyOptional({ example: '2026-12-17T00:00:00.000Z', nullable: true })
+  retentionStartedAt?: Date | null;
+
+  @ApiPropertyOptional({ example: '2027-03-17T00:00:00.000Z', nullable: true })
+  retentionEndsAt?: Date | null;
+
+  @ApiPropertyOptional({ example: null, nullable: true })
+  completedAt?: Date | null;
+
   @ApiProperty({ type: ProjectSupervisorDto })
   supervisor: ProjectSupervisorDto;
 }

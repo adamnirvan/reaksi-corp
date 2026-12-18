@@ -1,14 +1,18 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
 
 import {
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
@@ -93,5 +97,65 @@ export class ProjectsController {
     @CurrentUser() user: any,
   ) {
     return this.projectsService.findOne(id, user);
+  }
+
+  @Delete(':id')
+  @Roles('DIRECTOR')
+  @ApiOperation({ summary: 'Menghapus proyek berdasarkan ID' })
+  @ApiParam({
+    name: 'id',
+    description: 'UUID proyek',
+    example: 'uuid-project-123',
+  })
+  @ApiOkResponse({ description: 'Proyek berhasil dihapus' })
+  @ApiUnauthorizedResponse({
+    description: 'Token tidak valid atau tidak tersedia',
+  })
+  @ApiForbiddenResponse({
+    description: 'Hanya Director yang dapat menghapus proyek',
+  })
+  @ApiNotFoundResponse({ description: 'Proyek tidak ditemukan' })
+  @ApiConflictResponse({
+    description:
+      'Proyek tidak dapat dihapus karena sudah memiliki data operasional',
+  })
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.projectsService.remove(id);
+  }
+
+  @Patch(':id/start-retention')
+  @Roles('DIRECTOR')
+  @ApiOperation({
+    summary: 'Mengonfirmasi pekerjaan utama selesai dan memulai masa retensi (khusus Director)',
+  })
+  @ApiParam({ name: 'id', description: 'UUID proyek' })
+  @ApiOkResponse({
+    description: 'Proyek berhasil memasuki masa retensi',
+    type: ProjectResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Hanya Director yang dapat mengubah status proyek',
+  })
+  @ApiNotFoundResponse({ description: 'Proyek tidak ditemukan' })
+  startRetention(@Param('id', ParseUUIDPipe) id: string) {
+    return this.projectsService.startRetention(id);
+  }
+
+  @Patch(':id/complete')
+  @Roles('DIRECTOR')
+  @ApiOperation({
+    summary: 'Menyelesaikan masa retensi dan menandai proyek COMPLETED (khusus Director)',
+  })
+  @ApiParam({ name: 'id', description: 'UUID proyek' })
+  @ApiOkResponse({
+    description: 'Proyek berhasil diselesaikan',
+    type: ProjectResponseDto,
+  })
+  @ApiForbiddenResponse({
+    description: 'Hanya Director yang dapat menyelesaikan proyek',
+  })
+  @ApiNotFoundResponse({ description: 'Proyek tidak ditemukan' })
+  complete(@Param('id', ParseUUIDPipe) id: string) {
+    return this.projectsService.complete(id);
   }
 }
