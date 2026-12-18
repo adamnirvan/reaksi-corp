@@ -112,10 +112,8 @@ export class CashflowService {
     const [
       previousPayments,
       previousExpenses,
-      previousPayroll,
       periodPayments,
       periodExpenses,
-      periodPayroll,
       unpaidPayroll,
     ] = await Promise.all([
       // Penerimaan klien sebelum periode.
@@ -126,20 +124,11 @@ export class CashflowService {
         },
       }),
 
-      // Pengeluaran sebelum periode.
+      // Pengeluaran aktual sebelum periode.
       this.prisma.expense.findMany({
         where: {
           ...baseWhere,
           date: { lt: startDate },
-        },
-      }),
-
-      // Payroll yang benar-benar dibayar sebelum periode.
-      this.prisma.payrollDetail.findMany({
-        where: {
-          payroll: { projectId },
-          status: PayrollStatus.PAID,
-          paidAt: { lt: startDate },
         },
       }),
 
@@ -154,7 +143,7 @@ export class CashflowService {
         },
       }),
 
-      // Pengeluaran dalam periode.
+      // Pengeluaran aktual dalam periode.
       this.prisma.expense.findMany({
         where: {
           ...baseWhere,
@@ -165,19 +154,7 @@ export class CashflowService {
         },
       }),
 
-      // Payroll yang dibayar dalam periode.
-      this.prisma.payrollDetail.findMany({
-        where: {
-          payroll: { projectId },
-          status: PayrollStatus.PAID,
-          paidAt: {
-            gte: startDate,
-            lt: endExclusive,
-          },
-        },
-      }),
-
-      // Kewajiban payroll yang belum dibayar.
+      // Kewajiban payroll (informational, tidak mengurangi saldo kas).
       this.prisma.payrollDetail.findMany({
         where: {
           payroll: { projectId },
@@ -204,11 +181,6 @@ export class CashflowService {
       0n,
     );
 
-    const previousPaidPayroll = previousPayroll.reduce(
-      (total, item) => total + toCents(item.totalAmount.toString()),
-      0n,
-    );
-
     const periodIncome = periodPayments.reduce(
       (total, item) => total + toCents(item.amount.toString()),
       0n,
@@ -216,11 +188,6 @@ export class CashflowService {
 
     const periodExpense = periodExpenses.reduce(
       (total, item) => total + toCents(item.amount.toString()),
-      0n,
-    );
-
-    const periodPaidPayroll = periodPayroll.reduce(
-      (total, item) => total + toCents(item.totalAmount.toString()),
       0n,
     );
 
@@ -232,11 +199,10 @@ export class CashflowService {
     const openingBalance =
       initialCapital +
       previousIncome -
-      previousExpense -
-      previousPaidPayroll;
+      previousExpense;
 
     const totalIncome = periodIncome;
-    const totalExpenses = periodExpense + periodPaidPayroll;
+    const totalExpenses = periodExpense;
 
     const closingBalance =
       openingBalance + totalIncome - totalExpenses;
@@ -260,15 +226,6 @@ export class CashflowService {
         description: item.description,
         amount: item.amount.toString(),
       })),
-
-      ...periodPayroll.map((item) => ({
-        id: item.id,
-        date: dateOnly(item.paidAt!),
-        type: 'PAYROLL',
-        direction: 'OUT' as const,
-        description: 'Pembayaran upah pekerja',
-        amount: item.totalAmount.toString(),
-      })),
     ].sort((a, b) => a.date.localeCompare(b.date));
 
     return {
@@ -289,7 +246,6 @@ export class CashflowService {
         totalIncome: formatCents(totalIncome),
         totalExpenses: formatCents(totalExpenses),
         totalExpenseRecords: formatCents(periodExpense),
-        totalPayrollPaid: formatCents(periodPaidPayroll),
         closingBalance: formatCents(closingBalance),
         unpaidPayroll: formatCents(unpaidPayrollTotal),
         unpaidPayrollCount: unpaidPayroll.length,
