@@ -1,59 +1,122 @@
 "use client";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { AlertCircle } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { login } from "@/features/auth/api";
 import { token } from "@/lib/api";
 
-const field = "rounded-[10px] border border-line bg-white px-3 py-[11px] font-normal focus:border-g3";
+const loginSchema = z.object({
+  email: z.string().email("Masukkan alamat email yang valid"),
+  password: z.string().min(8, "Kata sandi minimal 8 karakter"),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
 
 export default function LoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [serverError, setServerError] = useState("");
 
-  // Kalau sudah login, tidak perlu melihat halaman login lagi
-  useEffect(() => { if (token.get()) router.replace("/dashboard"); }, [router]);
+  useEffect(() => {
+    if (token.get()) router.replace("/dashboard");
+  }, [router]);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true); setError("");
-    try { await login(email, password); router.replace("/dashboard"); }
-    catch (err: any) { setError(err.message); }
-    finally { setBusy(false); }
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormValues>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
+
+  async function onSubmit(values: LoginFormValues) {
+    setServerError("");
+    try {
+      await login(values.email, values.password);
+      router.replace("/dashboard");
+    } catch (err) {
+      setServerError(err instanceof Error ? err.message : "Gagal masuk");
+    }
   }
 
   return (
-    <main className="grid min-h-screen md:grid-cols-[1.1fr_1fr]">
-      <section className="flex flex-col justify-center gap-6 bg-[radial-gradient(circle_at_20%_0,var(--color-g2),var(--color-g1))] p-8 text-white md:p-14">
-        <div className="w-40 rounded-[20px] bg-white p-3 shadow-2xl">
+    <main className="grid min-h-screen bg-background md:grid-cols-[1.1fr_1fr]">
+      <section className="flex flex-col justify-center gap-6 bg-primary p-8 text-primary-foreground md:p-14">
+        <div className="w-40 rounded-xl bg-white p-2 shadow-xl">
           <img src="/logo.png" alt="Reaksi Corp" className="block w-full" />
         </div>
         <h1 className="max-w-[15ch] font-display text-4xl leading-[1.1] font-semibold md:text-5xl">
           Proyek, pekerja, dan kas dalam satu layar.
         </h1>
-        <p className="max-w-[44ch] opacity-85">
+        <p className="max-w-[44ch] opacity-90">
           Catat kehadiran, pengeluaran, dan pembayaran proyek di lapangan, lalu pantau arus kasnya dari mana saja.
         </p>
       </section>
 
-      <section className="grid place-items-center p-8">
-        <form onSubmit={onSubmit} className="grid w-full max-w-[380px] gap-4">
-          <div>
+      <section className="relative grid place-items-center p-6 md:p-10">
+        <div className="absolute top-4 right-4">
+          <ThemeToggle />
+        </div>
+        <form onSubmit={handleSubmit(onSubmit)} className="grid w-full max-w-[380px] gap-4">
+          <div className="grid gap-1">
             <h2 className="font-display text-3xl font-semibold">Masuk</h2>
-            <p className="text-mute">Untuk Director dan Supervisor.</p>
+            <p className="text-sm text-muted-foreground">
+              Untuk Director dan Supervisor.
+            </p>
           </div>
-          <label className="grid gap-1.5 text-sm font-semibold">Email
-            <input className={field} type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="username" />
-          </label>
-          <label className="grid gap-1.5 text-sm font-semibold">Kata sandi
-            <input className={field} type="password" value={password} onChange={e => setPassword(e.target.value)} required autoComplete="current-password" />
-          </label>
-          {error && <div role="alert" className="rounded-md border-l-4 border-brand bg-osoft px-3 py-2.5 text-sm">{error}</div>}
-          <button disabled={busy} className="cursor-pointer rounded-[10px] bg-brand px-4 py-3 font-semibold text-white hover:bg-brand-dark disabled:opacity-60">
-            {busy ? "Memproses…" : "Masuk"}
-          </button>
+
+          <div className="grid gap-1.5">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="username"
+              placeholder="nama@reaksi-corp.com"
+              aria-invalid={Boolean(errors.email)}
+              {...register("email")}
+            />
+            {errors.email && (
+              <p className="text-xs text-destructive">{errors.email.message}</p>
+            )}
+          </div>
+
+          <div className="grid gap-1.5">
+            <Label htmlFor="password">Kata sandi</Label>
+            <Input
+              id="password"
+              type="password"
+              autoComplete="current-password"
+              aria-invalid={Boolean(errors.password)}
+              {...register("password")}
+            />
+            {errors.password && (
+              <p className="text-xs text-destructive">{errors.password.message}</p>
+            )}
+          </div>
+
+          {serverError && (
+            <Alert variant="destructive">
+              <AlertCircle className="size-4" />
+              <AlertDescription>{serverError}</AlertDescription>
+            </Alert>
+          )}
+
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full"
+          >
+            {isSubmitting ? "Memproses…" : "Masuk"}
+          </Button>
         </form>
       </section>
     </main>
