@@ -14,9 +14,10 @@ import { DailyReportsModule } from './daily-reports/daily-reports.module.js';
 import { PayrollModule } from './payroll/payroll.module.js';
 import { ProjectPaymentsModule } from './project-payments/project-payments.module.js';
 import { CashflowModule } from './cashflow/cashflow.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 
 @Module({
-  imports: [PrismaModule, AuthModule, UsersModule, ProjectsModule, WorkersModule, AttendanceModule, ExpensesModule, DailyReportsModule, PayrollModule, ProjectPaymentsModule, CashflowModule],
+  imports: [PrismaModule, AuthModule, UsersModule, ProjectsModule, WorkersModule, AttendanceModule, ExpensesModule, DailyReportsModule, PayrollModule, ProjectPaymentsModule, CashflowModule, DashboardModule],
   controllers: [AppController, DatabaseController],
   providers: [AppService],
 })
