@@ -42,6 +42,12 @@ enum ProjectPaymentType {
   RETENTION
 }
 
+enum ProjectStatus {
+  ACTIVE
+  RETENTION
+  COMPLETED
+}
+
 // =====================================
 // USER
 // =====================================
@@ -91,10 +97,14 @@ model Project {
   startDate   DateTime @db.Date
   endDate     DateTime @db.Date
 
-  contractValue    Decimal @db.Decimal(15, 2)
-  initialCapital   Decimal @db.Decimal(15, 2)
-  retentionRate    Decimal @default(10) @db.Decimal(5, 2)
-  warrantyDuration Int     @default(3)
+  contractValue      Decimal       @db.Decimal(15, 2)
+  initialCapital     Decimal       @db.Decimal(15, 2)
+  retentionRate      Decimal       @default(10) @db.Decimal(5, 2)
+  warrantyDuration   Int           @default(3)
+  status             ProjectStatus @default(ACTIVE)
+  retentionStartedAt DateTime?     @db.Date
+  retentionEndsAt    DateTime?     @db.Date
+  completedAt        DateTime?     @db.Date
 
   supervisorId String
   supervisor   User   @relation("ProjectSupervisor", fields: [supervisorId], references: [id])
