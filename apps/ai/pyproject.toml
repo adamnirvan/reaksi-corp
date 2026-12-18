@@ -12,12 +12,26 @@ dependencies = [
   "uvicorn>=0.55.0",
 ]
 
+[project.optional-dependencies]
+forecast = [
+  "numpy==2.5.5",
+  "optuna==5.1.0",
+  "pandas==3.1.2",
+  "pandera[polars]==0.36.0",
+  "polars==2.2.0",
+  "pydantic-settings==2.16.4",
+  "scikit-learn==1.10.0",
+  "skops==0.16.0",
+  "skrub==0.12.0",
+]
+
 [dependency-groups]
 dev = [
   "httpx2>=2.18.0",
   "hypothesis>=6.170.40",
   "pyrefly>=1.5.3",
   "pytest>=9.2.0",
+  "pytest-socket>=0.8.1",
   "ruff>=0.17.6",
 ]
 
@@ -30,7 +44,13 @@ filterwarnings = ["error"]
 [tool.pyrefly]
 preset = "strict"
 python-version = "3.13"
-project-includes = ["main.py", "common.py", "insight", "predict"]
+project-includes = [
+  "main.py",
+  "common.py",
+  "analyze",
+  "insight",
+  "predict",
+]
 search-path = [".", ".local"]
 
 [tool.ruff]
@@ -61,4 +81,8 @@ select = [
 
 [tool.ruff.lint.per-file-ignores]
 ".local/tests/*" = ["S101"]
+"tests/*" = ["S101"]
 "insight/schemas.py" = ["N815"]
+
+[tool.ruff.lint.pep8-naming]
+extend-ignore-names = ["X", "X_*"]

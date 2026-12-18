@@ -1,14 +1,7 @@
 from math import isfinite
 from typing import Annotated, Literal
 
-from pydantic import (
-    BaseModel,
-    BeforeValidator,
-    ConfigDict,
-    Field,
-    StringConstraints,
-    WithJsonSchema,
-)
+import pydantic
 
 
 def validate_money(value: object) -> int | float:
@@ -21,43 +14,35 @@ def validate_money(value: object) -> int | float:
 
 NonBlank = Annotated[
     str,
-    StringConstraints(
-        strip_whitespace=True,
-        min_length=1,
+    pydantic.StringConstraints(
+        strip_whitespace=True, min_length=1
     ),
 ]
 Money = Annotated[
     int | float,
-    BeforeValidator(validate_money),
-    WithJsonSchema({"type": "number"}),
+    pydantic.BeforeValidator(validate_money),
+    pydantic.WithJsonSchema({"type": "number"}),
 ]
 NonnegativeMoney = Annotated[
     Money,
-    Field(ge=0),
-    WithJsonSchema(
-        {
-            "type": "number",
-            "minimum": 0,
-        }
+    pydantic.Field(ge=0),
+    pydantic.WithJsonSchema(
+        {"type": "number", "minimum": 0}
     ),
 ]
 PositiveMoney = Annotated[
     Money,
-    Field(gt=0),
-    WithJsonSchema(
-        {
-            "type": "number",
-            "exclusiveMinimum": 0,
-        }
+    pydantic.Field(gt=0),
+    pydantic.WithJsonSchema(
+        {"type": "number", "exclusiveMinimum": 0}
     ),
 ]
-Day = Annotated[int, Field(ge=1)]
+Day = Annotated[int, pydantic.Field(ge=1)]
 
 
-class ContractModel(BaseModel):
-    model_config = ConfigDict(
-        extra="forbid",
-        strict=True,
+class ContractModel(pydantic.BaseModel):
+    model_config = pydantic.ConfigDict(
+        extra="forbid", strict=True
     )
 
 

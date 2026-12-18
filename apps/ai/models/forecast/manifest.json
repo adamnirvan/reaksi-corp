@@ -1,0 +1,6 @@
+{
+  "schema_version": 3,
+  "version": "3",
+  "model_sha256": "77ed6d57815036b28d18704514e41f03791eda0a2cf973760ed4bda9dc1971df",
+  "policy": "forecast > allocation"
+}
