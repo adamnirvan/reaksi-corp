@@ -65,6 +65,8 @@ model User {
 
   createdAttendances Attendance[] @relation("AttendanceCreator")
   createdExpenses    Expense[]    @relation("ExpenseCreator")
+  attendanceReportConfirmations DailyReport[] @relation("AttendanceReportConfirmer")
+  expensesReportConfirmations   DailyReport[] @relation("ExpensesReportConfirmer")
   createdPayrolls    Payroll[]    @relation("PayrollCreator")
 }
 
@@ -114,6 +116,7 @@ model Project {
 
   attendances Attendance[]
   expenses    Expense[]
+  dailyReports DailyReport[]
   payrolls    Payroll[]
   payments    ProjectPayment[]
 
@@ -176,6 +179,24 @@ model Expense {
 
   @@index([projectId, date])
 }
+
+model DailyReport {
+  id                     String   @id @default(uuid())
+  projectId              String
+  date                   DateTime @db.Date
+  attendanceConfirmedAt  DateTime?
+  attendanceConfirmedById String?
+  expensesConfirmedAt    DateTime?
+  expensesConfirmedById  String?
+
+  project               Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  attendanceConfirmedBy User?   @relation("AttendanceReportConfirmer", fields: [attendanceConfirmedById], references: [id], onDelete: SetNull)
+  expensesConfirmedBy   User?   @relation("ExpensesReportConfirmer", fields: [expensesConfirmedById], references: [id], onDelete: SetNull)
+
+  @@unique([projectId, date])
+  @@index([projectId, date])
+}
+
 
 // =====================================
 // PAYROLL

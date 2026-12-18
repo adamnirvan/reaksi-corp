@@ -12,8 +12,8 @@
   --color-mute: #5d6b63;
   --color-surface: #f5f8f4;
   --color-line: #dbe5dd;
-  --font-display: var(--nf-display), Georgia, serif;
-  --font-sans: var(--nf-body), system-ui, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+  --font-sans: Arial, system-ui, sans-serif;
 }
 
 @layer base {

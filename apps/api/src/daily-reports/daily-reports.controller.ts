@@ -2,6 +2,9 @@ import {
   Body,
   Controller,
   Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -24,6 +27,7 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 
 import { DailyReportsService } from './daily-reports.service.js';
+import { DailyReportCompletenessService } from './daily-report-completeness.service.js';
 import { CreateDailyReportDto } from './dto/create-daily-report.dto.js';
 import {
   DailyReportDetailQueryDto,
@@ -38,7 +42,26 @@ import {
 export class DailyReportsController {
   constructor(
     private readonly dailyReportsService: DailyReportsService,
+    private readonly completenessService: DailyReportCompletenessService,
   ) {}
+
+  @Patch(':projectId/:date/attendance/confirm')
+  @Roles('SUPERVISOR')
+  confirmAttendance(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('date') date: string, @CurrentUser() user: any) {
+    return this.completenessService.confirm(projectId, date, 'attendance', user);
+  }
+
+  @Patch(':projectId/:date/expenses/confirm')
+  @Roles('SUPERVISOR')
+  confirmExpenses(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('date') date: string, @CurrentUser() user: any) {
+    return this.completenessService.confirm(projectId, date, 'expenses', user);
+  }
+
+  @Get('completeness')
+  @Roles('DIRECTOR')
+  getCompleteness(@Query('projectId', ParseUUIDPipe) projectId: string, @Query('from') from: string, @Query('to') to: string, @CurrentUser() user: any) {
+    return this.completenessService.getStatus(projectId, from, to, user);
+  }
 
   @Post()
   @Roles('DIRECTOR', 'SUPERVISOR')

@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -12,6 +13,7 @@ import {
 } from '../generated/prisma/enums.js';
 
 import { CreateDailyReportDto } from './dto/create-daily-report.dto.js';
+import { DailyReportCompletenessService } from './daily-report-completeness.service.js';
 import {
   DailyReportDetailQueryDto,
   DailyReportInsightDto,
@@ -56,7 +58,7 @@ function formatRupiah(amount: number): string {
 
 @Injectable()
 export class DailyReportsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly completeness?: DailyReportCompletenessService) {}
 
   async create(dto: CreateDailyReportDto, user: AuthUser) {
     const attendances = dto.attendances ?? [];
@@ -185,6 +187,7 @@ export class DailyReportsService {
               createdById: user.sub,
             })),
           });
+          await this.completeness?.invalidate(tx, dto.projectId, date, 'attendance');
         }
 
         // Simpan seluruh pengeluaran.
@@ -199,6 +202,7 @@ export class DailyReportsService {
               createdById: user.sub,
             })),
           });
+          await this.completeness?.invalidate(tx, dto.projectId, date, 'expenses');
         }
       });
     } catch (error) {

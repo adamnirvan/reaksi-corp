@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -14,6 +15,7 @@ import {
 
 import { CreateDailyAttendanceDto } from './dto/create-daily-attendance.dto.js';
 import { UpdateAttendanceDto } from './dto/update-attendance.dto.js';
+import { DailyReportCompletenessService } from '../daily-reports/daily-report-completeness.service.js';
 
 interface AuthUser {
   sub: string;
@@ -22,7 +24,7 @@ interface AuthUser {
 
 @Injectable()
 export class AttendanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly completeness?: DailyReportCompletenessService) {}
 
   private async verifyProjectAccess(
     projectId: string,
@@ -131,6 +133,7 @@ export class AttendanceService {
             createdById: user.sub,
           })),
         });
+        await this.completeness?.invalidate(tx, dto.projectId, date, 'attendance');
 
         return tx.attendance.findMany({
           where: {
@@ -278,9 +281,10 @@ export class AttendanceService {
       overtimeAmount,
     );
 
-    return this.prisma.attendance.update({
-      where: { id },
-      data: {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.attendance.update({
+        where: { id },
+        data: {
         ...(dto.status !== undefined && { status: dto.status }),
         ...(dto.jobTitle !== undefined && { jobTitle: dto.jobTitle }),
         ...(dto.dailyWage !== undefined && { dailyWage: dto.dailyWage }),
@@ -290,15 +294,13 @@ export class AttendanceService {
         ...(dto.overtimeAmount !== undefined && {
           overtimeAmount: dto.overtimeAmount,
         }),
-      },
-      include: {
-        worker: {
-          select: {
-            id: true,
-            name: true,
-          },
         },
-      },
+        include: {
+          worker: { select: { id: true, name: true } },
+          },
+      });
+      await this.completeness?.invalidate(tx, attendance.projectId, attendance.date, 'attendance');
+      return updated;
     });
   }
 }

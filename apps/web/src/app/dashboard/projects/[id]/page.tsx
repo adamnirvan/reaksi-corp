@@ -16,6 +16,7 @@ import {
   type ExpenseRecordItem,
 } from "@/features/operations/api";
 import { SevenDayTrendChart } from "@/components/SevenDayTrendChart";
+import { ProjectForecastPanel } from "@/components/ProjectForecastPanel";
 import { idr } from "@/lib/api";
 import { formatDateId } from "@/lib/dates";
 
@@ -171,6 +172,10 @@ export default function ProjectOverviewPage() {
             )}
           </div>
         </section>
+      )}
+
+      {isDirector && (
+        <ProjectForecastPanel key={project.id} projectId={project.id} />
       )}
 
       {/* 7-Day Expense Trend & AI Report */}
