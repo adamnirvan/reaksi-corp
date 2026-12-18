@@ -43,4 +43,18 @@ export class UsersService {
       throw error;
     }
   }
+
+  async findSupervisors() {
+    return this.prisma.user.findMany({
+      where: { role: 'SUPERVISOR' },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        createdAt: true,
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
 }

@@ -3,12 +3,15 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
+import { ProjectStatus } from '../generated/prisma/enums.js';
 
 import { CreateDailyExpenseDto } from './dto/create-daily-expense.dto.js';
 import { UpdateExpenseDto } from './dto/update-expense.dto.js';
+import { DailyReportCompletenessService } from '../daily-reports/daily-report-completeness.service.js';
 
 interface AuthUser {
   sub: string;
@@ -17,7 +20,7 @@ interface AuthUser {
 
 @Injectable()
 export class ExpensesService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly completeness?: DailyReportCompletenessService) {}
 
   private async verifyProjectAccess(
     projectId: string,
@@ -30,7 +33,7 @@ export class ExpensesService {
           ? {}
           : { supervisorId: user.sub }),
       },
-      select: { id: true },
+      select: { id: true, status: true },
     });
 
     if (!project) {
@@ -56,7 +59,12 @@ export class ExpensesService {
     dto: CreateDailyExpenseDto,
     user: AuthUser,
   ) {
-    await this.verifyProjectAccess(dto.projectId, user);
+    const project = await this.verifyProjectAccess(dto.projectId, user);
+    if (project.status === ProjectStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Proyek sudah selesai (COMPLETED). Pengeluaran baru tidak dapat ditambahkan.',
+      );
+    }
 
     dto.records.forEach((record) => {
       this.validateAmount(record.amount);
@@ -75,6 +83,7 @@ export class ExpensesService {
           createdById: user.sub,
         })),
       });
+      await this.completeness?.invalidate(tx, dto.projectId, date, 'expenses');
 
       return tx.expense.findMany({
         where: {
@@ -161,6 +170,9 @@ export class ExpensesService {
           ? {}
           : { project: { supervisorId: user.sub } }),
       },
+      include: {
+        project: { select: { status: true } },
+      },
     });
 
     if (!expense) {
@@ -169,13 +181,20 @@ export class ExpensesService {
       );
     }
 
+    if (expense.project?.status === ProjectStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Proyek sudah selesai (COMPLETED). Pengeluaran tidak dapat diubah.',
+      );
+    }
+
     if (dto.amount !== undefined) {
       this.validateAmount(dto.amount);
     }
 
-    return this.prisma.expense.update({
-      where: { id },
-      data: {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.expense.update({
+        where: { id },
+        data: {
         ...(dto.category !== undefined && {
           category: dto.category,
         }),
@@ -185,15 +204,13 @@ export class ExpensesService {
         ...(dto.amount !== undefined && {
           amount: dto.amount,
         }),
-      },
-      include: {
-        project: {
-          select: {
-            id: true,
-            name: true,
-          },
         },
-      },
+        include: {
+          project: { select: { id: true, name: true } },
+          },
+      });
+      await this.completeness?.invalidate(tx, expense.projectId, expense.date, 'expenses');
+      return updated;
     });
   }
 }

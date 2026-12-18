@@ -1,7 +1,12 @@
 import {
   Body,
   Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 
@@ -10,6 +15,7 @@ import {
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -21,7 +27,13 @@ import { Roles } from '../auth/decorators/roles.decorator.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 
 import { DailyReportsService } from './daily-reports.service.js';
+import { DailyReportCompletenessService } from './daily-report-completeness.service.js';
 import { CreateDailyReportDto } from './dto/create-daily-report.dto.js';
+import {
+  DailyReportDetailQueryDto,
+  DailyReportInsightDto,
+  DailyReportTrendQueryDto,
+} from './dto/daily-report-query.dto.js';
 
 @ApiTags('Daily Reports')
 @ApiBearerAuth('access-token')
@@ -30,7 +42,26 @@ import { CreateDailyReportDto } from './dto/create-daily-report.dto.js';
 export class DailyReportsController {
   constructor(
     private readonly dailyReportsService: DailyReportsService,
+    private readonly completenessService: DailyReportCompletenessService,
   ) {}
+
+  @Patch(':projectId/:date/attendance/confirm')
+  @Roles('SUPERVISOR')
+  confirmAttendance(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('date') date: string, @CurrentUser() user: any) {
+    return this.completenessService.confirm(projectId, date, 'attendance', user);
+  }
+
+  @Patch(':projectId/:date/expenses/confirm')
+  @Roles('SUPERVISOR')
+  confirmExpenses(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('date') date: string, @CurrentUser() user: any) {
+    return this.completenessService.confirm(projectId, date, 'expenses', user);
+  }
+
+  @Get('completeness')
+  @Roles('DIRECTOR')
+  getCompleteness(@Query('projectId', ParseUUIDPipe) projectId: string, @Query('from') from: string, @Query('to') to: string, @CurrentUser() user: any) {
+    return this.completenessService.getStatus(projectId, from, to, user);
+  }
 
   @Post()
   @Roles('DIRECTOR', 'SUPERVISOR')
@@ -56,5 +87,59 @@ export class DailyReportsController {
     @CurrentUser() user: any,
   ) {
     return this.dailyReportsService.create(dto, user);
+  }
+
+  @Get('trend')
+  @Roles('DIRECTOR', 'SUPERVISOR')
+  @ApiOperation({
+    summary: 'Mengambil ringkasan tren harian proyek untuk grafik 7 hari',
+  })
+  @ApiOkResponse({
+    description: 'Data tren harian dan ringkasan modal berhasil diambil',
+  })
+  @ApiNotFoundResponse({
+    description: 'Proyek tidak ditemukan atau tidak memiliki akses',
+  })
+  getTrend(
+    @Query() query: DailyReportTrendQueryDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.dailyReportsService.getTrend(query, user);
+  }
+
+  @Get('detail')
+  @Roles('DIRECTOR', 'SUPERVISOR')
+  @ApiOperation({
+    summary: 'Mengambil detail laporan harian (presensi & pengeluaran) per tanggal',
+  })
+  @ApiOkResponse({
+    description: 'Detail laporan harian berhasil diambil',
+  })
+  @ApiNotFoundResponse({
+    description: 'Proyek tidak ditemukan atau tidak memiliki akses',
+  })
+  getDetail(
+    @Query() query: DailyReportDetailQueryDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.dailyReportsService.getDetail(query, user);
+  }
+
+  @Post('insights')
+  @Roles('DIRECTOR', 'SUPERVISOR')
+  @ApiOperation({
+    summary: 'Menghasilkan ringkasan AI (7 Day Reports) berdasarkan data proyek',
+  })
+  @ApiCreatedResponse({
+    description: 'Ringkasan AI berhasil dibuat',
+  })
+  @ApiNotFoundResponse({
+    description: 'Proyek tidak ditemukan atau tidak memiliki akses',
+  })
+  generateInsights(
+    @Body() dto: DailyReportInsightDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.dailyReportsService.generateInsights(dto, user);
   }
 }

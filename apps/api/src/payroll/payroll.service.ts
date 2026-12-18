@@ -9,10 +9,60 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AttendanceStatus } from '../generated/prisma/enums.js';
 
 import { CreatePayrollDto } from './dto/create-payroll.dto.js';
+import { PayrollQueryDto } from './dto/payroll-query.dto.js';
 
 interface AuthUser {
   sub: string;
   role: string;
+}
+
+function parseStrictIsoDate(value: string, fieldName: string): Date {
+  const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+  if (!dateRegex.test(value)) {
+    throw new BadRequestException(
+      `Format ${fieldName} harus YYYY-MM-DD`,
+    );
+  }
+  const date = new Date(`${value}T00:00:00.000Z`);
+  if (
+    Number.isNaN(date.getTime()) ||
+    date.toISOString().slice(0, 10) !== value
+  ) {
+    throw new BadRequestException(`${fieldName} tidak valid`);
+  }
+  return date;
+}
+
+function computeDetailsSummary(
+  details: Array<{
+    workerId: string;
+    totalWorkDays: number;
+    totalWage: unknown;
+    totalOvertime: unknown;
+    totalAmount: unknown;
+  }>,
+) {
+  let totalWorkDays = 0;
+  let totalWageCents = 0;
+  let totalOvertimeCents = 0;
+  let totalAmountCents = 0;
+  const workerIds = new Set<string>();
+
+  for (const item of details) {
+    workerIds.add(item.workerId);
+    totalWorkDays += item.totalWorkDays;
+    totalWageCents += Math.round(Number(item.totalWage) * 100);
+    totalOvertimeCents += Math.round(Number(item.totalOvertime) * 100);
+    totalAmountCents += Math.round(Number(item.totalAmount) * 100);
+  }
+
+  return {
+    workerCount: workerIds.size,
+    totalWorkDays,
+    totalWage: Number((totalWageCents / 100).toFixed(2)),
+    totalOvertime: Number((totalOvertimeCents / 100).toFixed(2)),
+    totalAmount: Number((totalAmountCents / 100).toFixed(2)),
+  };
 }
 
 @Injectable()
@@ -77,6 +127,27 @@ export class PayrollService {
         if (!project) {
           throw new NotFoundException(
             'Proyek tidak ditemukan atau tidak memiliki akses',
+          );
+        }
+
+        // Kunci baris Project selama transaksi agar request bersamaan untuk proyek yang sama diproses berurutan.
+        if (typeof tx.$queryRaw === 'function') {
+          await tx.$queryRaw`SELECT id FROM "Project" WHERE id = ${dto.projectId} FOR UPDATE`;
+        }
+
+        // 1b. Cek duplikasi atau tumpang tindih periode payroll untuk proyek ini.
+        const existingOverlap = await tx.payroll.findFirst({
+          where: {
+            projectId: dto.projectId,
+            startDate: { lte: endDate },
+            endDate: { gte: startDate },
+          },
+          select: { id: true },
+        });
+
+        if (existingOverlap) {
+          throw new ConflictException(
+            'Payroll untuk proyek dan periode yang sama atau tumpang tindih sudah dibuat',
           );
         }
 
@@ -266,20 +337,46 @@ export class PayrollService {
   }
 
   // =====================================
+  // FILTER HELPER & SUMMARY
+  // =====================================
+
+  private buildFilterWhere(user: AuthUser, query?: PayrollQueryDto) {
+    const startDate = query?.startDate
+      ? parseStrictIsoDate(query.startDate, 'startDate')
+      : undefined;
+    const endDate = query?.endDate
+      ? parseStrictIsoDate(query.endDate, 'endDate')
+      : undefined;
+
+    if (startDate && endDate && startDate > endDate) {
+      throw new BadRequestException(
+        'Tanggal mulai tidak boleh melewati tanggal akhir',
+      );
+    }
+
+    return {
+      ...(user.role === 'DIRECTOR'
+        ? {}
+        : {
+            project: {
+              supervisorId: user.sub,
+            },
+          }),
+      ...(query?.projectId ? { projectId: query.projectId } : {}),
+      ...(startDate ? { endDate: { gte: startDate } } : {}),
+      ...(endDate ? { startDate: { lte: endDate } } : {}),
+    };
+  }
+
+  // =====================================
   // GET ALL PAYROLL
   // =====================================
 
-  async findAll(user: AuthUser) {
+  async findAll(user: AuthUser, query?: PayrollQueryDto) {
+    const where = this.buildFilterWhere(user, query);
+
     return this.prisma.payroll.findMany({
-      where: {
-        ...(user.role === 'DIRECTOR'
-          ? {}
-          : {
-              project: {
-                supervisorId: user.sub,
-              },
-            }),
-      },
+      where,
       include: {
         project: {
           select: {
@@ -302,6 +399,38 @@ export class PayrollService {
         startDate: 'desc',
       },
     });
+  }
+
+  async getSummary(user: AuthUser, query?: PayrollQueryDto) {
+    const where = this.buildFilterWhere(user, query);
+
+    const payrolls = await this.prisma.payroll.findMany({
+      where,
+      select: {
+        id: true,
+        details: {
+          select: {
+            workerId: true,
+            totalWorkDays: true,
+            totalWage: true,
+            totalOvertime: true,
+            totalAmount: true,
+          },
+        },
+      },
+    });
+
+    const allDetails = payrolls.flatMap((p) => p.details);
+    const aggregated = computeDetailsSummary(allDetails);
+
+    return {
+      payrollCount: payrolls.length,
+      totalPayroll: aggregated.totalAmount,
+      workerCount: aggregated.workerCount,
+      totalWorkDays: aggregated.totalWorkDays,
+      totalWage: aggregated.totalWage,
+      totalOvertime: aggregated.totalOvertime,
+    };
   }
 
   // =====================================
@@ -352,103 +481,9 @@ export class PayrollService {
       );
     }
 
-    return payroll;
-  }
-
-  // =====================================
-  // MARK PAYROLL AS PAID
-  // =====================================
-
-  async markAsPaid(
-    payrollId: string,
-    detailId: string,
-    user: AuthUser,
-  ) {
-    const payroll = await this.prisma.payroll.findFirst({
-      where: {
-        id: payrollId,
-        ...(user.role === 'DIRECTOR'
-          ? {}
-          : {
-              project: {
-                supervisorId: user.sub,
-              },
-            }),
-      },
-      select: {
-        id: true,
-      },
-    });
-
-    if (!payroll) {
-      throw new NotFoundException(
-        'Payroll tidak ditemukan',
-      );
-    }
-
-    return this.prisma.$transaction(async (tx) => {
-      const detail = await tx.payrollDetail.findFirst({
-        where: {
-          id: detailId,
-          payrollId,
-        },
-        select: {
-          id: true,
-          status: true,
-        },
-      });
-
-      if (!detail) {
-        throw new NotFoundException(
-          'Detail payroll tidak ditemukan',
-        );
-      }
-
-      if (detail.status === 'PAID') {
-        throw new ConflictException(
-          'Pembayaran pekerja sudah tercatat lunas',
-        );
-      }
-
-      const updated = await tx.payrollDetail.updateMany({
-        where: {
-          id: detailId,
-          payrollId,
-          status: 'UNPAID',
-        },
-        data: {
-          status: 'PAID',
-          paidAt: new Date(),
-        },
-      });
-
-      if (updated.count !== 1) {
-        throw new ConflictException(
-          'Status pembayaran telah berubah. Silakan periksa kembali.',
-        );
-      }
-
-      return tx.payrollDetail.findUniqueOrThrow({
-        where: {
-          id: detailId,
-        },
-        include: {
-          worker: {
-            select: {
-              id: true,
-              name: true,
-              phone: true,
-            },
-          },
-          payroll: {
-            select: {
-              id: true,
-              startDate: true,
-              endDate: true,
-            },
-          },
-        },
-      });
-    });
+    return {
+      ...payroll,
+      summary: computeDetailsSummary(payroll.details),
+    };
   }
 }

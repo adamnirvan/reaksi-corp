@@ -41,7 +41,7 @@ export class ExpensesController {
   ) {}
 
   @Post()
-  @Roles('DIRECTOR', 'SUPERVISOR')
+  @Roles('SUPERVISOR')
   @ApiOperation({
     summary: 'Mencatat beberapa pengeluaran proyek sekaligus',
   })
@@ -111,7 +111,7 @@ export class ExpensesController {
   }
 
   @Patch(':id')
-  @Roles('DIRECTOR', 'SUPERVISOR')
+  @Roles('SUPERVISOR')
   @ApiOperation({
     summary: 'Memperbarui catatan pengeluaran',
   })

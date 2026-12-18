@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, MinLength } from 'class-validator';
+import { IsNumberString, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class CreateWorkerDto {
   @ApiProperty({ example: 'Budi Santoso' })
@@ -16,4 +16,9 @@ export class CreateWorkerDto {
   @IsOptional()
   @IsString()
   defaultJobTitle?: string;
+
+  @ApiPropertyOptional({ example: '150000.00', description: 'Upah default harian dalam rupiah' })
+  @IsOptional()
+  @IsNumberString()
+  defaultDailyWage?: string;
 }

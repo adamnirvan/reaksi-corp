@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -10,6 +11,7 @@ import {
   ApiOperation,
   ApiTags,
   ApiCreatedResponse,
+  ApiOkResponse,
   ApiUnauthorizedResponse,
   ApiForbiddenResponse,
   ApiConflictResponse,
@@ -48,5 +50,23 @@ export class UsersController {
   })
   createSupervisor(@Body() dto: CreateSupervisorDto) {
     return this.usersService.createSupervisor(dto);
+  }
+
+  @Get('supervisors')
+  @Roles('DIRECTOR')
+  @ApiOperation({ summary: 'Mengambil daftar akun Supervisor' })
+  @ApiOkResponse({
+    description: 'Daftar Supervisor berhasil diambil',
+    type: SupervisorResponseDto,
+    isArray: true,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Token tidak valid atau tidak tersedia',
+  })
+  @ApiForbiddenResponse({
+    description: 'Hanya Director yang dapat melihat daftar Supervisor',
+  })
+  findSupervisors() {
+    return this.usersService.findSupervisors();
   }
 }

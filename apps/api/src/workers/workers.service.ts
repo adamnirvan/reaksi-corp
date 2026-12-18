@@ -17,7 +17,7 @@ export class WorkersService {
         name: dto.name,
         phone: dto.phone,
         defaultJobTitle: dto.defaultJobTitle,
-        defaultDailyWage: 0,
+        defaultDailyWage: dto.defaultDailyWage ?? 0,
       },
     });
   }

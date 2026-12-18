@@ -4,13 +4,18 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service.js';
-import { AttendanceStatus } from '../generated/prisma/enums.js';
+import {
+  AttendanceStatus,
+  ProjectStatus,
+} from '../generated/prisma/enums.js';
 
 import { CreateDailyAttendanceDto } from './dto/create-daily-attendance.dto.js';
 import { UpdateAttendanceDto } from './dto/update-attendance.dto.js';
+import { DailyReportCompletenessService } from '../daily-reports/daily-report-completeness.service.js';
 
 interface AuthUser {
   sub: string;
@@ -19,7 +24,7 @@ interface AuthUser {
 
 @Injectable()
 export class AttendanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, @Optional() private readonly completeness?: DailyReportCompletenessService) {}
 
   private async verifyProjectAccess(
     projectId: string,
@@ -32,7 +37,7 @@ export class AttendanceService {
           ? {}
           : { supervisorId: user.sub }),
       },
-      select: { id: true },
+      select: { id: true, status: true },
     });
 
     if (!project) {
@@ -73,7 +78,12 @@ export class AttendanceService {
   }
 
   async createDaily(dto: CreateDailyAttendanceDto, user: AuthUser) {
-    await this.verifyProjectAccess(dto.projectId, user);
+    const project = await this.verifyProjectAccess(dto.projectId, user);
+    if (project.status === ProjectStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Proyek sudah selesai (COMPLETED). Presensi baru tidak dapat ditambahkan.',
+      );
+    }
 
     const workerIds = dto.records.map((record) => record.workerId);
 
@@ -123,6 +133,7 @@ export class AttendanceService {
             createdById: user.sub,
           })),
         });
+        await this.completeness?.invalidate(tx, dto.projectId, date, 'attendance');
 
         return tx.attendance.findMany({
           where: {
@@ -237,10 +248,19 @@ export class AttendanceService {
           ? {}
           : { project: { supervisorId: user.sub } }),
       },
+      include: {
+        project: { select: { status: true } },
+      },
     });
 
     if (!attendance) {
       throw new NotFoundException('Data presensi tidak ditemukan');
+    }
+
+    if (attendance.project?.status === ProjectStatus.COMPLETED) {
+      throw new BadRequestException(
+        'Proyek sudah selesai (COMPLETED). Presensi tidak dapat diubah.',
+      );
     }
 
     if (attendance.payrollDetailId) {
@@ -261,9 +281,10 @@ export class AttendanceService {
       overtimeAmount,
     );
 
-    return this.prisma.attendance.update({
-      where: { id },
-      data: {
+    return this.prisma.$transaction(async (tx) => {
+      const updated = await tx.attendance.update({
+        where: { id },
+        data: {
         ...(dto.status !== undefined && { status: dto.status }),
         ...(dto.jobTitle !== undefined && { jobTitle: dto.jobTitle }),
         ...(dto.dailyWage !== undefined && { dailyWage: dto.dailyWage }),
@@ -273,15 +294,13 @@ export class AttendanceService {
         ...(dto.overtimeAmount !== undefined && {
           overtimeAmount: dto.overtimeAmount,
         }),
-      },
-      include: {
-        worker: {
-          select: {
-            id: true,
-            name: true,
-          },
         },
-      },
+        include: {
+          worker: { select: { id: true, name: true } },
+          },
+      });
+      await this.completeness?.invalidate(tx, attendance.projectId, attendance.date, 'attendance');
+      return updated;
     });
   }
 }

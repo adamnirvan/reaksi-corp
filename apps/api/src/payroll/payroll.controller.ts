@@ -3,8 +3,8 @@ import {
   Get,
   Param,
   ParseUUIDPipe,
-  Patch,
   Post,
+  Query,
   UseGuards,
   Body,
 } from '@nestjs/common';
@@ -28,6 +28,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 
 import { PayrollService } from './payroll.service.js';
 import { CreatePayrollDto } from './dto/create-payroll.dto.js';
+import { PayrollQueryDto } from './dto/payroll-query.dto.js';
 
 @ApiTags('Payroll')
 @ApiBearerAuth('access-token')
@@ -63,24 +64,51 @@ export class PayrollController {
   }
 
   @Get()
-  @Roles('DIRECTOR', 'SUPERVISOR')
+  @Roles('DIRECTOR')
   @ApiOperation({
-    summary: 'Mengambil daftar payroll sesuai hak akses',
+    summary: 'Mengambil daftar payroll (khusus Director)',
   })
   @ApiOkResponse({
     description: 'Daftar payroll berhasil diambil',
   })
-  findAll(@CurrentUser() user: any) {
-    return this.payrollService.findAll(user);
+  @ApiForbiddenResponse({
+    description: 'Hanya Director yang dapat mengakses data payroll',
+  })
+  findAll(
+    @CurrentUser() user: any,
+    @Query() query: PayrollQueryDto,
+  ) {
+    return this.payrollService.findAll(user, query);
+  }
+
+  @Get('summary')
+  @Roles('DIRECTOR')
+  @ApiOperation({
+    summary: 'Mengambil ringkasan total payroll dari backend (khusus Director)',
+  })
+  @ApiOkResponse({
+    description: 'Ringkasan payroll berhasil diambil',
+  })
+  @ApiForbiddenResponse({
+    description: 'Hanya Director yang dapat mengakses ringkasan payroll',
+  })
+  getSummary(
+    @CurrentUser() user: any,
+    @Query() query: PayrollQueryDto,
+  ) {
+    return this.payrollService.getSummary(user, query);
   }
 
   @Get(':id')
-  @Roles('DIRECTOR', 'SUPERVISOR')
+  @Roles('DIRECTOR')
   @ApiOperation({
-    summary: 'Mengambil detail payroll berdasarkan ID',
+    summary: 'Mengambil detail payroll berdasarkan ID (khusus Director)',
   })
   @ApiOkResponse({
     description: 'Detail payroll berhasil diambil',
+  })
+  @ApiForbiddenResponse({
+    description: 'Hanya Director yang dapat mengakses detail payroll',
   })
   @ApiNotFoundResponse({
     description: 'Payroll tidak ditemukan',
@@ -90,34 +118,5 @@ export class PayrollController {
     @CurrentUser() user: any,
   ) {
     return this.payrollService.findOne(id, user);
-  }
-
-  @Patch(':id/details/:detailId/pay')
-  @Roles('DIRECTOR')
-  @ApiOperation({
-    summary: 'Menandai pembayaran pekerja sebagai lunas',
-  })
-  @ApiOkResponse({
-    description: 'Status pembayaran berhasil diperbarui',
-  })
-  @ApiConflictResponse({
-    description: 'Pembayaran sudah lunas',
-  })
-  @ApiNotFoundResponse({
-    description: 'Payroll atau detail payroll tidak ditemukan',
-  })
-  @ApiForbiddenResponse({
-    description: 'Hanya Director yang dapat mengonfirmasi pembayaran',
-  })
-  markAsPaid(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Param('detailId', ParseUUIDPipe) detailId: string,
-    @CurrentUser() user: any,
-  ) {
-    return this.payrollService.markAsPaid(
-      id,
-      detailId,
-      user,
-    );
   }
 }
