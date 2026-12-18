@@ -8,10 +8,18 @@ export const token = {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) { super(message); }
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
-export async function api<T = any>(path: string, init: RequestInit = {}): Promise<T> {
+export async function api<T = unknown>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
   const t = token.get();
   const res = await fetch(BASE + path, {
     ...init,
@@ -21,13 +29,32 @@ export async function api<T = any>(path: string, init: RequestInit = {}): Promis
       ...init.headers,
     },
   });
-  const body = await res.json().catch(() => ({}));
+  const body = (await res.json().catch(() => ({}))) as {
+    message?: string | string[];
+    data?: T;
+  };
   if (!res.ok) {
-    const m = Array.isArray(body?.message) ? body.message.join(", ") : body?.message;
+    if (
+      res.status === 401 &&
+      typeof window !== "undefined" &&
+      !path.startsWith("/auth/login")
+    ) {
+      token.clear();
+      if (window.location.pathname !== "/login") {
+        window.location.replace("/login");
+      }
+    }
+    const m = Array.isArray(body?.message)
+      ? body.message.join(", ")
+      : body?.message;
     throw new ApiError(res.status, m || "Terjadi kesalahan pada server");
   }
   return (body?.data ?? body) as T;
 }
 
 export const idr = (n: number) =>
-  new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(n);
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(n);
