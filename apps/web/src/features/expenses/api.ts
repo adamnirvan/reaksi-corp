@@ -31,3 +31,21 @@ export function getExpenses(params?: { projectId?: string; date?: string }) {
   const qs = search.toString();
   return api<ExpenseItem[]>(`/expenses${qs ? `?${qs}` : ""}`);
 }
+
+export function getExpense(id: string) {
+  return api<ExpenseItem>(`/expenses/${id}`);
+}
+
+export function createDailyExpenses(input: CreateDailyExpenseInput) {
+  return api<ExpenseItem[]>("/expenses", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateExpense(id: string, input: UpdateExpenseInput) {
+  return api<ExpenseItem>(`/expenses/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}

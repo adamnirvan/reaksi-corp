@@ -81,3 +81,10 @@ export const USER_ROLE_LABELS: Record<UserRole, string> = {
   DIRECTOR: "Director",
   SUPERVISOR: "Supervisor",
 };
+
+export type PayrollStatus = "UNPAID" | "PAID";
+
+export const PAYROLL_STATUS_LABELS: Record<PayrollStatus, string> = {
+  UNPAID: "Belum Lunas",
+  PAID: "Lunas",
+};

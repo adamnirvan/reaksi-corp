@@ -10,8 +10,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   ATTENDANCE_STATUS_LABELS,
   EXPENSE_CATEGORY_LABELS,
+  PAYROLL_STATUS_LABELS,
   type AttendanceStatus,
   type ExpenseCategory,
+  type PayrollStatus,
 } from "@/lib/format";
 
 export function PageLoading({ rows = 5 }: { rows?: number }) {
@@ -114,7 +116,30 @@ export function AttendanceStatusBadge({ status }: { status: AttendanceStatus }) 
   );
 }
 
+const EXPENSE_CATEGORY_CLASSES: Record<ExpenseCategory, string> = {
+  MATERIAL: "bg-primary text-primary-foreground",
+  OPERATIONAL:
+    "bg-secondary text-secondary-foreground border border-primary/25",
+  TRANSPORTATION: "bg-orange-soft text-orange-foreground dark:text-amber-200",
+  CONSUMPTION: "bg-muted text-muted-foreground",
+  MAINTENANCE: "bg-orange text-orange-foreground",
+  OTHER: "bg-muted text-muted-foreground",
+};
+
 export function ExpenseCategoryBadge({ category }: { category: ExpenseCategory }) {
   const label = EXPENSE_CATEGORY_LABELS[category] ?? category;
-  return <Badge variant="outline">{label}</Badge>;
+  const cls = EXPENSE_CATEGORY_CLASSES[category] ?? "bg-muted text-muted-foreground";
+  return <Badge className={cls}>{label}</Badge>;
+}
+
+export function PayrollStatusBadge({ status }: { status: PayrollStatus }) {
+  const label = PAYROLL_STATUS_LABELS[status] ?? status;
+  if (status === "PAID") {
+    return (
+      <Badge className="bg-primary text-primary-foreground">{label}</Badge>
+    );
+  }
+  return (
+    <Badge className="bg-orange text-orange-foreground">{label}</Badge>
+  );
 }
