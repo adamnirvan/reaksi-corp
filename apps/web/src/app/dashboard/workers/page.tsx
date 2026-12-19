@@ -177,7 +177,7 @@ function WorkersManagementContent() {
                   <th className="border-b border-line px-3 py-3">
                     Jabatan Default
                   </th>
-                  <th className="border-b border-line px-3 py-3">
+                  <th className="border-b border-line px-3 py-3 text-right">
                     Upah Default
                   </th>
                   <th className="border-b border-line px-3 py-3">Status</th>
@@ -198,7 +198,7 @@ function WorkersManagementContent() {
                     <td className="border-b border-line px-3 py-3.5">
                       {w.defaultJobTitle ?? "-"}
                     </td>
-                    <td className="border-b border-line px-3 py-3.5">
+                    <td className="border-b border-line px-3 py-3.5 text-right whitespace-nowrap tabular-nums">
                       {idr(Number(w.defaultDailyWage))}
                     </td>
                     <td className="border-b border-line px-3 py-3.5">
@@ -239,7 +239,7 @@ function WorkersManagementContent() {
                 <dl className="grid gap-2 border-t border-line pt-3 text-sm sm:grid-cols-2">
                   <div><dt className="text-xs font-semibold text-mute">Telepon</dt><dd className="mt-0.5">{worker.phone ?? "-"}</dd></div>
                   <div><dt className="text-xs font-semibold text-mute">Jabatan default</dt><dd className="mt-0.5">{worker.defaultJobTitle ?? "-"}</dd></div>
-                  <div><dt className="text-xs font-semibold text-mute">Upah harian default</dt><dd className="mt-0.5 font-medium">{idr(Number(worker.defaultDailyWage))}</dd></div>
+                  <div><dt className="text-xs font-semibold text-mute">Upah harian default</dt><dd className="mt-0.5 font-medium tabular-nums">{idr(Number(worker.defaultDailyWage))}</dd></div>
                 </dl>
                 <div className="flex flex-wrap gap-2 border-t border-line pt-3">
                   <button type="button" onClick={() => { setModalError(""); setEditingWorker(worker); }} className="cursor-pointer rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink hover:bg-surface">Edit</button>
@@ -262,7 +262,7 @@ function WorkersManagementContent() {
         >
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg"
           >
             <h2 id="add-worker-title" className="font-display text-xl font-semibold">Tambah Pekerja</h2>
             <div className="mt-4 grid gap-3">
@@ -303,7 +303,7 @@ function WorkersManagementContent() {
             {modalError && (
               <p
                 role="alert"
-                className="mt-3 rounded-lg bg-osoft p-2.5 text-xs text-ink"
+                className="mt-3 rounded-lg border-l-4 border-brand bg-osoft p-2.5 text-xs text-ink"
               >
                 {modalError}
               </p>
@@ -314,14 +314,14 @@ function WorkersManagementContent() {
                 type="button"
                 disabled={busy}
                 onClick={() => setShowAdd(false)}
-                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:bg-surface"
+                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="cursor-pointer rounded-[10px] bg-brand px-5 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:opacity-60"
+                className="cursor-pointer rounded-[10px] bg-brand px-5 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy ? "Menyimpan..." : "Simpan"}
               </button>
@@ -335,16 +335,18 @@ function WorkersManagementContent() {
           closeOnEscape={!busy}
           onClose={() => setEditingWorker(null)}
         >
-          <form onSubmit={handleSaveWorker} className="grid w-full max-w-md gap-3 rounded-[14px] border border-line bg-white p-6 shadow-xl">
+          <form onSubmit={handleSaveWorker} className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg">
             <h2 id="edit-worker-title" className="font-display text-xl font-semibold">Edit Pekerja</h2>
-            <label className="grid gap-1 text-xs font-semibold">Nama Pekerja<input className={field} minLength={2} required value={editingWorker.name} onChange={(e) => setEditingWorker({ ...editingWorker, name: e.target.value })} /></label>
-            <label className="grid gap-1 text-xs font-semibold">Nomor Telepon<input className={field} value={editingWorker.phone ?? ""} onChange={(e) => setEditingWorker({ ...editingWorker, phone: e.target.value || null })} /></label>
-            <label className="grid gap-1 text-xs font-semibold">Jabatan Default<input className={field} value={editingWorker.defaultJobTitle ?? ""} onChange={(e) => setEditingWorker({ ...editingWorker, defaultJobTitle: e.target.value || null })} /></label>
-            <label className="grid gap-1 text-xs font-semibold">Upah Default Harian<input className={field} type="number" min="0" step="1" required value={editingWorker.defaultDailyWage} onChange={(e) => setEditingWorker({ ...editingWorker, defaultDailyWage: e.target.value })} /></label>
-            {modalError && <p role="alert" className="rounded-lg bg-osoft p-2.5 text-xs">{modalError}</p>}
-            <div className="flex justify-end gap-2">
-              <button type="button" disabled={busy} onClick={() => setEditingWorker(null)} className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm">Batal</button>
-              <button type="submit" disabled={busy} className="cursor-pointer rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-action-ink">{busy ? "Menyimpan..." : "Simpan"}</button>
+            <div className="mt-4 grid gap-3">
+              <label className="grid gap-1 text-xs font-semibold">Nama Pekerja<input className={field} minLength={2} required value={editingWorker.name} onChange={(e) => setEditingWorker({ ...editingWorker, name: e.target.value })} /></label>
+              <label className="grid gap-1 text-xs font-semibold">Nomor Telepon<input className={field} value={editingWorker.phone ?? ""} onChange={(e) => setEditingWorker({ ...editingWorker, phone: e.target.value || null })} /></label>
+              <label className="grid gap-1 text-xs font-semibold">Jabatan Default<input className={field} value={editingWorker.defaultJobTitle ?? ""} onChange={(e) => setEditingWorker({ ...editingWorker, defaultJobTitle: e.target.value || null })} /></label>
+              <label className="grid gap-1 text-xs font-semibold">Upah Default Harian<input className={`${field} tabular-nums`} type="number" min="0" step="1" required value={editingWorker.defaultDailyWage} onChange={(e) => setEditingWorker({ ...editingWorker, defaultDailyWage: e.target.value })} /></label>
+            </div>
+            {modalError && <p role="alert" className="mt-3 rounded-lg border-l-4 border-brand bg-osoft p-2.5 text-xs text-ink">{modalError}</p>}
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button type="button" disabled={busy} onClick={() => setEditingWorker(null)} className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50">Batal</button>
+              <button type="submit" disabled={busy} className="cursor-pointer rounded-[10px] bg-brand px-5 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60">{busy ? "Menyimpan..." : "Simpan"}</button>
             </div>
           </form>
         </Dialog>

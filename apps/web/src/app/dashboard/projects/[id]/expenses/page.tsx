@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useProjectWorkspace } from "@/components/ProjectWorkspaceShell";
 import { Dialog } from "@/components/Dialog";
-import { confirmDailyExpenses } from "@/features/daily-reports/api";
+import { useAuth } from "@/features/auth/user-context";
+import {
+  confirmDailyExpenses,
+  getDailyReportCompleteness,
+} from "@/features/daily-reports/api";
 import {
   createDailyExpense,
   getExpenses,
@@ -15,7 +19,7 @@ import { formatDateId, todayIso } from "@/lib/dates";
 import { EXPENSE_CATEGORY_LABEL } from "@/lib/labels";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3";
+  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
 
 interface ExpenseDraft {
   category: ExpenseCategory;
@@ -25,30 +29,44 @@ interface ExpenseDraft {
 
 export default function ProjectExpensesPage() {
   const project = useProjectWorkspace();
+  const { user } = useAuth();
+  const isSupervisor = user?.role === "SUPERVISOR";
 
   const [date, setDate] = useState<string>(todayIso());
   const [expenses, setExpenses] = useState<ExpenseRecordItem[]>([]);
+  const [isConfirmed, setIsConfirmed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState("");
 
   const [showModal, setShowModal] = useState(false);
   const [rows, setRows] = useState<ExpenseDraft[]>([]);
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState("");
 
-  const fetchExpenses = useCallback(async () => {
-    const list = await getExpenses(project.id, date);
+  const fetchDayData = useCallback(async () => {
+    const [list, completeness] = await Promise.all([
+      getExpenses(project.id, date),
+      getDailyReportCompleteness(project.id, date, date).catch(() => null),
+    ]);
     setExpenses(list);
+    setIsConfirmed(Boolean(completeness?.days[0]?.expensesConfirmed));
   }, [project.id, date]);
 
   useEffect(() => {
     let active = true;
-    getExpenses(project.id, date)
-      .then((list) => {
+    Promise.all([
+      getExpenses(project.id, date),
+      getDailyReportCompleteness(project.id, date, date).catch(() => null),
+    ])
+      .then(([list, completeness]) => {
         if (!active) return;
         setExpenses(list);
+        setIsConfirmed(Boolean(completeness?.days[0]?.expensesConfirmed));
         setError("");
       })
       .catch((err: unknown) => {
@@ -80,9 +98,22 @@ export default function ProjectExpensesPage() {
     );
   }
 
+  function removeRow(index: number) {
+    setRows((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== index)));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    for (let i = 0; i < rows.length; i++) {
+      const amount = Number(rows[i].amount.trim());
+      if (!Number.isFinite(amount) || amount <= 0) {
+        setModalError(
+          `Nominal pada baris ${i + 1} harus lebih besar dari Rp0.`,
+        );
+        return;
+      }
+    }
     setBusy(true);
     setModalError("");
     try {
@@ -99,7 +130,7 @@ export default function ProjectExpensesPage() {
       setSuccessMsg(
         `Pengeluaran tanggal ${formatDateId(date)} berhasil disimpan.`,
       );
-      await fetchExpenses();
+      await fetchDayData();
     } catch (err: unknown) {
       setModalError(
         err instanceof Error ? err.message : "Gagal menyimpan pengeluaran",
@@ -112,12 +143,21 @@ export default function ProjectExpensesPage() {
   async function handleConfirmExpenses() {
     if (confirming) return;
     setConfirming(true);
-    setError("");
+    setConfirmError("");
     try {
       await confirmDailyExpenses(project.id, date);
-      setSuccessMsg(`Pengeluaran ${formatDateId(date)} berhasil dikonfirmasi${expenses.length === 0 ? " sebagai nihil" : ""}.`);
+      setIsConfirmed(true);
+      setShowConfirmModal(false);
+      setSuccessMsg(
+        `Pengeluaran ${formatDateId(date)} berhasil dikonfirmasi${expenses.length === 0 ? " sebagai nihil" : ""}.`,
+      );
+      await fetchDayData();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Gagal mengonfirmasi pengeluaran");
+      setConfirmError(
+        err instanceof Error
+          ? err.message
+          : "Gagal mengonfirmasi pengeluaran",
+      );
     } finally {
       setConfirming(false);
     }
@@ -127,9 +167,22 @@ export default function ProjectExpensesPage() {
     <section className="rounded-[14px] border border-line bg-white p-5">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold text-ink">
-            Pengeluaran Proyek
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-xl font-semibold text-ink">
+              Pengeluaran Proyek
+            </h2>
+            {!loading && (
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  isConfirmed
+                    ? "bg-gsoft text-g1"
+                    : "bg-osoft text-ink"
+                }`}
+              >
+                {isConfirmed ? "Terkonfirmasi" : "Belum dikonfirmasi"}
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 text-xs text-mute">
             Pengeluaran kas aktual pada tanggal {formatDateId(date)}.
           </p>
@@ -142,27 +195,37 @@ export default function ProjectExpensesPage() {
             value={date}
             onChange={(e) => {
               setLoading(true);
+              setError("");
+              setSuccessMsg("");
+              setIsConfirmed(false);
               setDate(e.target.value);
             }}
             className={field}
           />
-          <button
-            type="button"
-            onClick={openModal}
-            disabled={project.status === "COMPLETED"}
-            hidden={project.status === "COMPLETED"}
-            className="cursor-pointer rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:opacity-50"
-          >
-            Tambah Pengeluaran
-          </button>
           {project.status !== "COMPLETED" && (
             <button
               type="button"
-              onClick={handleConfirmExpenses}
-              disabled={loading || confirming}
+              onClick={openModal}
+              className="cursor-pointer rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Tambah Pengeluaran
+            </button>
+          )}
+          {isSupervisor && project.status !== "COMPLETED" && (
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmError("");
+                setShowConfirmModal(true);
+              }}
+              disabled={loading || confirming || isConfirmed}
               className="cursor-pointer rounded-[10px] border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {confirming ? "Mengonfirmasi..." : "Konfirmasi Pengeluaran"}
+              {isConfirmed
+                ? "Sudah Dikonfirmasi"
+                : confirming
+                  ? "Mengonfirmasi..."
+                  : "Konfirmasi Pengeluaran"}
             </button>
           )}
         </div>
@@ -198,50 +261,111 @@ export default function ProjectExpensesPage() {
         </div>
       ) : (
         <div>
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="text-left text-mute">
-                <th className="border-b border-line px-3 py-2.5">Kategori</th>
-                <th className="border-b border-line px-3 py-2.5">Deskripsi</th>
-                <th className="border-b border-line px-3 py-2.5 text-right">
-                  Nominal
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {expenses.map((item) => (
-                <tr key={item.id} className="hover:bg-gsoft/40">
-                  <td className="border-b border-line px-3 py-3">
-                    <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold">
-                      {EXPENSE_CATEGORY_LABEL[item.category]}
-                    </span>
-                  </td>
-                  <td className="border-b border-line px-3 py-3">
-                    {item.description}
-                  </td>
-                  <td className="border-b border-line px-3 py-3 text-right font-medium">
-                    {idr(Number(item.amount))}
-                  </td>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="text-left text-mute">
+                  <th className="border-b border-line px-3 py-2.5">Kategori</th>
+                  <th className="border-b border-line px-3 py-2.5">Deskripsi</th>
+                  <th className="border-b border-line px-3 py-2.5 text-right">
+                    Nominal
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {expenses.map((item) => (
+                  <tr key={item.id} className="hover:bg-gsoft/40">
+                    <td className="border-b border-line px-3 py-3">
+                      <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold">
+                        {EXPENSE_CATEGORY_LABEL[item.category]}
+                      </span>
+                    </td>
+                    <td className="border-b border-line px-3 py-3">
+                      {item.description}
+                    </td>
+                    <td className="border-b border-line px-3 py-3 text-right font-medium whitespace-nowrap tabular-nums">
+                      {idr(Number(item.amount))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="grid gap-3 md:hidden">
+            {expenses.map((item) => (
+              <article
+                key={item.id}
+                className="grid gap-3 rounded-xl border border-line bg-surface/50 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-semibold text-ink">
+                    {EXPENSE_CATEGORY_LABEL[item.category]}
+                  </span>
+                  <strong className="shrink-0 text-right text-sm text-ink tabular-nums">
+                    {idr(Number(item.amount))}
+                  </strong>
+                </div>
+                <p className="border-t border-line pt-3 text-sm text-ink">
+                  {item.description}
+                </p>
+              </article>
+            ))}
+          </div>
         </div>
-        <div className="grid gap-3 md:hidden">
-          {expenses.map((item) => (
-            <article key={item.id} className="grid gap-3 rounded-xl border border-line bg-surface/50 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-semibold text-ink">
-                  {EXPENSE_CATEGORY_LABEL[item.category]}
-                </span>
-                <strong className="text-right text-sm text-ink">{idr(Number(item.amount))}</strong>
-              </div>
-              <p className="border-t border-line pt-3 text-sm text-ink">{item.description}</p>
-            </article>
-          ))}
-        </div>
-        </div>
+      )}
+
+      {showConfirmModal && (
+        <Dialog
+          labelledBy="confirm-expenses-title"
+          closeOnEscape={!confirming}
+          onClose={() => setShowConfirmModal(false)}
+        >
+          <div className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg">
+            <h3
+              id="confirm-expenses-title"
+              className="font-display text-xl font-semibold text-ink"
+            >
+              Konfirmasi Pengeluaran Harian?
+            </h3>
+            <p className="mt-2 text-sm text-mute">
+              {expenses.length === 0
+                ? `Belum ada pengeluaran tercatat pada ${formatDateId(date)}. Pengeluaran akan dikonfirmasi sebagai nihil (0 transaksi).`
+                : `Anda akan mengonfirmasi ${expenses.length} catatan pengeluaran proyek pada tanggal ${formatDateId(date)}.`}
+            </p>
+            <p className="mt-2 text-xs text-mute">
+              Jika ada pengeluaran baru yang ditambahkan setelah konfirmasi,
+              status konfirmasi akan otomatis dibatalkan untuk ditinjau ulang.
+            </p>
+
+            {confirmError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-lg border-l-4 border-brand bg-osoft p-2.5 text-xs text-ink"
+              >
+                {confirmError}
+              </p>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={confirming}
+                onClick={() => setShowConfirmModal(false)}
+                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={confirming}
+                onClick={handleConfirmExpenses}
+                className="cursor-pointer rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {confirming ? "Mengonfirmasi..." : "Ya, Konfirmasi"}
+              </button>
+            </div>
+          </div>
+        </Dialog>
       )}
 
       {showModal && (
@@ -252,9 +376,12 @@ export default function ProjectExpensesPage() {
         >
           <form
             onSubmit={handleSubmit}
-            className="w-full max-w-xl rounded-[14px] border border-line bg-white p-6 shadow-xl"
+            className="w-full max-w-xl rounded-[14px] border border-line bg-white p-6 shadow-lg"
           >
-            <h3 id="expense-dialog-title" className="font-display text-xl font-semibold">
+            <h3
+              id="expense-dialog-title"
+              className="font-display text-xl font-semibold"
+            >
               Tambah Pengeluaran ({formatDateId(date)})
             </h3>
 
@@ -264,6 +391,21 @@ export default function ProjectExpensesPage() {
                   key={idx}
                   className="grid gap-3 rounded-lg border border-line bg-surface p-4"
                 >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-mute">
+                      Baris {idx + 1}
+                    </span>
+                    {rows.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => removeRow(idx)}
+                        className="cursor-pointer text-xs font-semibold text-brand-dark hover:underline"
+                      >
+                        Hapus
+                      </button>
+                    )}
+                  </div>
+
                   <label className="grid gap-1 text-xs font-semibold">
                     Kategori
                     <select
@@ -318,7 +460,7 @@ export default function ProjectExpensesPage() {
             {modalError && (
               <p
                 role="alert"
-                className="mt-3 rounded-lg bg-osoft p-2.5 text-xs text-ink"
+                className="mt-3 rounded-lg border-l-4 border-brand bg-osoft p-2.5 text-xs text-ink"
               >
                 {modalError}
               </p>
@@ -343,14 +485,14 @@ export default function ProjectExpensesPage() {
                   type="button"
                   disabled={busy}
                   onClick={() => setShowModal(false)}
-                  className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:bg-surface"
+                  className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="cursor-pointer rounded-[10px] bg-brand px-5 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:opacity-60"
+                  className="cursor-pointer rounded-[10px] bg-brand px-5 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy ? "Menyimpan..." : "Simpan Pengeluaran"}
                 </button>

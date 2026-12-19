@@ -10,7 +10,7 @@ import {
 import { formatShortDateId } from "@/lib/dates";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2.5 text-sm font-normal focus:border-g3";
+  "rounded-[10px] border border-line bg-white px-3 py-2.5 text-sm font-normal focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
 
 export function GeneratePayrollDialog({
   projects,
@@ -80,7 +80,7 @@ export function GeneratePayrollDialog({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-lg rounded-[14px] border border-line bg-white p-6 shadow-xl"
+        className="w-full max-w-lg rounded-[14px] border border-line bg-white p-6 shadow-lg"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -187,7 +187,7 @@ export function GeneratePayrollDialog({
             type="button"
             disabled={busy}
             onClick={onClose}
-            className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:opacity-60"
+            className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
           >
             Batal
           </button>
@@ -201,7 +201,7 @@ export function GeneratePayrollDialog({
               !endDate ||
               dateRangeInvalid
             }
-            className="cursor-pointer rounded-[10px] bg-brand px-5 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:opacity-60"
+            className="cursor-pointer rounded-[10px] bg-brand px-5 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? "Memproses..." : "Buat Rekap"}
           </button>

@@ -19,6 +19,11 @@ import { SevenDayTrendChart } from "@/components/SevenDayTrendChart";
 import { ProjectForecastPanel } from "@/components/ProjectForecastPanel";
 import { idr } from "@/lib/api";
 import { formatDateId } from "@/lib/dates";
+import {
+  ATTENDANCE_STATUS_CLASSES,
+  ATTENDANCE_STATUS_LABEL,
+  EXPENSE_CATEGORY_LABEL,
+} from "@/lib/labels";
 
 export default function ProjectOverviewPage() {
   const project = useProjectWorkspace();
@@ -118,12 +123,12 @@ export default function ProjectOverviewPage() {
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-[14px] border border-line bg-white p-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-              Contract Value
+              Nilai Kontrak
             </p>
-            <p className="mt-2 font-display text-2xl font-semibold text-ink">
+            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
               {idr(Number(project.contractValue))}
             </p>
-            <p className="mt-1 text-xs text-mute">
+            <p className="mt-1 text-xs text-mute tabular-nums">
               Retensi {project.retentionRate}% · Garansi{" "}
               {project.warrantyDuration} bln
             </p>
@@ -131,9 +136,9 @@ export default function ProjectOverviewPage() {
 
           <div className="rounded-[14px] border border-line bg-white p-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-              Initial Capital (Acuan)
+              Modal Awal (Acuan)
             </p>
-            <p className="mt-2 font-display text-2xl font-semibold text-ink">
+            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
               {idr(initialCap)}
             </p>
             <p className="mt-1 text-xs text-mute">Batas anggaran modal proyek</p>
@@ -141,13 +146,13 @@ export default function ProjectOverviewPage() {
 
           <div className="rounded-[14px] border border-line bg-white p-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-              Actual Expenses & Wages
+              Pengeluaran & Upah Aktual
             </p>
-            <p className="mt-2 font-display text-2xl font-semibold text-ink">
+            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
               {loading || !trend ? "..." : idr(actualSpent)}
             </p>
             {trend && (
-              <p className="mt-1 text-xs text-mute">
+              <p className="mt-1 text-xs text-mute tabular-nums">
                 Upah: {idr(trend.capital.totalWagesAllTime)} · Pengeluaran:{" "}
                 {idr(trend.capital.totalExpensesAllTime)}
               </p>
@@ -159,15 +164,21 @@ export default function ProjectOverviewPage() {
               Sisa Anggaran Modal
             </p>
             <p
-              className={`mt-2 font-display text-2xl font-semibold ${
-                isOverBudget ? "text-brand-dark" : "text-g2"
+              className={`mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums ${
+                isOverBudget ? "text-ink" : "text-g2"
               }`}
             >
               {loading || !trend ? "..." : idr(remainingBudget)}
             </p>
             {trend && (
-              <p className="mt-1 text-xs font-medium text-mute">
-                {isOverBudget ? "Melebihi modal awal" : "Dalam batas anggaran"}
+              <p className="mt-1 text-xs font-medium">
+                {isOverBudget ? (
+                  <span className="inline-block rounded-full border border-brand/40 bg-osoft px-2 py-0.5 font-semibold text-ink">
+                    Melebihi modal awal
+                  </span>
+                ) : (
+                  <span className="text-mute">Dalam batas anggaran</span>
+                )}
               </p>
             )}
           </div>
@@ -217,18 +228,20 @@ export default function ProjectOverviewPage() {
               {recentAttendances.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between py-2.5"
+                  className="flex items-center justify-between gap-3 py-2.5"
                 >
-                  <div>
-                    <p className="font-medium text-ink">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-ink">
                       {item.worker?.name ?? item.workerId}
                     </p>
-                    <p className="text-xs text-mute">
+                    <p className="truncate text-xs text-mute">
                       {formatDateId(item.date)} · {item.jobTitle ?? "-"}
                     </p>
                   </div>
-                  <span className="rounded-full bg-gsoft px-2.5 py-0.5 text-xs font-semibold text-g1">
-                    {item.status}
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${ATTENDANCE_STATUS_CLASSES[item.status]}`}
+                  >
+                    {ATTENDANCE_STATUS_LABEL[item.status]}
                   </span>
                 </li>
               ))}
@@ -251,15 +264,18 @@ export default function ProjectOverviewPage() {
               {recentExpenses.map((item) => (
                 <li
                   key={item.id}
-                  className="flex items-center justify-between py-2.5"
+                  className="flex items-center justify-between gap-3 py-2.5"
                 >
-                  <div>
-                    <p className="font-medium text-ink">{item.description}</p>
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-ink">
+                      {item.description}
+                    </p>
                     <p className="text-xs text-mute">
-                      {formatDateId(item.date)} · {item.category}
+                      {formatDateId(item.date)} ·{" "}
+                      {EXPENSE_CATEGORY_LABEL[item.category]}
                     </p>
                   </div>
-                  <span className="font-semibold text-ink">
+                  <span className="shrink-0 font-semibold text-ink tabular-nums">
                     {idr(Number(item.amount))}
                   </span>
                 </li>

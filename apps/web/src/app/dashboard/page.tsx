@@ -98,7 +98,7 @@ export default function GlobalDashboardPage() {
           {[1, 2, 3, 4].map((i) => (
             <div
               key={i}
-              className="h-24 animate-pulse rounded-lg border border-line bg-white"
+              className="h-24 animate-pulse rounded-[14px] border border-line bg-white"
             />
           ))}
         </section>
@@ -110,7 +110,7 @@ export default function GlobalDashboardPage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-mute">
               Total Proyek
             </p>
-            <p className="mt-2 font-display text-2xl font-semibold text-g1">
+            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-g1">
               {summary.totalProjects}
             </p>
           </div>
@@ -119,7 +119,7 @@ export default function GlobalDashboardPage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-mute">
               Nilai Kontrak
             </p>
-            <p className="mt-2 font-display text-xl font-semibold text-ink">
+            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
               {idr(summary.totalContractValue)}
             </p>
           </div>
@@ -128,7 +128,7 @@ export default function GlobalDashboardPage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-mute">
               Total Modal Awal
             </p>
-            <p className="mt-2 font-display text-xl font-semibold text-ink">
+            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
               {idr(summary.totalInitialCapital)}
             </p>
           </div>
@@ -137,7 +137,7 @@ export default function GlobalDashboardPage() {
             <p className="text-xs font-semibold uppercase tracking-wide text-mute">
               Total Pengeluaran Aktual
             </p>
-            <p className="mt-2 font-display text-xl font-semibold text-ink">
+            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
               {idr(summary.totalActualExpenses)}
             </p>
           </div>
@@ -198,7 +198,7 @@ export default function GlobalDashboardPage() {
                     <div className="flex items-start justify-between gap-2">
                       <Link
                         href={`/dashboard/projects/${project.id}`}
-                        className="font-display text-lg font-semibold text-g1 hover:underline"
+                        className="min-w-0 break-words font-display text-lg font-semibold text-g1 hover:underline"
                       >
                         {project.name}
                       </Link>

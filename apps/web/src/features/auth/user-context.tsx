@@ -2,88 +2,159 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
-import { token } from "@/lib/api";
+import { sessionUser, subscribeAuth, token } from "@/lib/api";
 import { me, type User } from "./api";
 
 type AuthContextType = {
   user: User | null;
   loading: boolean;
+  loggingOut: boolean;
   logout: () => void;
   refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+type SessionSnapshot = {
+  hydrated: boolean;
+  hasToken: boolean;
+  rawUser: string | null;
+  cachedUser: User | null;
+};
+
+const SERVER_SNAPSHOT: SessionSnapshot = {
+  hydrated: false,
+  hasToken: false,
+  rawUser: null,
+  cachedUser: null,
+};
+
+let lastSnapshot: SessionSnapshot = SERVER_SNAPSHOT;
+
+function getClientSessionSnapshot(): SessionSnapshot {
+  const hasToken = Boolean(token.get());
+  const rawUser = hasToken ? sessionUser.getRaw() : null;
+
+  if (
+    lastSnapshot.hydrated &&
+    lastSnapshot.hasToken === hasToken &&
+    lastSnapshot.rawUser === rawUser
+  ) {
+    return lastSnapshot;
+  }
+
+  let cachedUser: User | null = null;
+  if (rawUser) {
+    try {
+      cachedUser = JSON.parse(rawUser) as User;
+    } catch {
+      cachedUser = null;
+    }
+  }
+
+  lastSnapshot = {
+    hydrated: true,
+    hasToken,
+    rawUser,
+    cachedUser,
+  };
+
+  return lastSnapshot;
+}
+
+function getServerSessionSnapshot(): SessionSnapshot {
+  return SERVER_SNAPSHOT;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+  const snapshot = useSyncExternalStore(
+    subscribeAuth,
+    getClientSessionSnapshot,
+    getServerSessionSnapshot,
+  );
+  const [verifiedUser, setVerifiedUser] = useState<User | null>(null);
+  const [verifying, setVerifying] = useState(true);
+  const [loggingOut, setLoggingOut] = useState(false);
 
-  async function refreshUser() {
-    const currentToken = token.get();
+  useEffect(() => {
+    router.prefetch("/login");
+  }, [router]);
 
-    if (!currentToken) {
-      setUser(null);
+  const refreshUser = useCallback(async () => {
+    if (!token.get()) {
+      setVerifiedUser(null);
+      setVerifying(false);
       return;
     }
 
     try {
       const data = await me();
-
-      setUser({
-        ...data,
-        id: data.id ?? (data as User & { sub?: string }).sub ?? "",
-      });
+      setVerifiedUser(data);
     } catch {
       token.clear();
-      setUser(null);
+      setVerifiedUser(null);
+    } finally {
+      setVerifying(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
+    if (!snapshot.hydrated) return;
+    if (!snapshot.hasToken) return;
+
     let active = true;
 
-    async function initialize() {
-      try {
-        if (!token.get()) return;
-
-        const data = await me();
-
-        if (active) {
-          setUser({
-            ...data,
-            id: data.id ?? (data as User & { sub?: string }).sub ?? "",
-          });
-        }
-      } catch {
+    me()
+      .then((data) => {
+        if (!active) return;
+        setVerifiedUser(data);
+      })
+      .catch(() => {
         token.clear();
-        if (active) setUser(null);
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-
-    initialize();
+        if (active) setVerifiedUser(null);
+      })
+      .finally(() => {
+        if (active) setVerifying(false);
+      });
 
     return () => {
       active = false;
     };
-  }, []);
+  }, [snapshot.hydrated, snapshot.hasToken]);
 
-  function logout() {
+  const logout = useCallback(() => {
+    setLoggingOut(true);
     token.clear();
-    setUser(null);
+    setVerifiedUser(null);
     router.replace("/login");
-  }
+  }, [router]);
+
+  const user = snapshot.hasToken
+    ? (verifiedUser ?? snapshot.cachedUser)
+    : null;
+  const loading =
+    !snapshot.hydrated || (snapshot.hasToken && !user && verifying);
+  const effectiveLoggingOut = loggingOut && !snapshot.hasToken;
 
   return (
-    <AuthContext.Provider value={{ user, loading, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        loggingOut: effectiveLoggingOut,
+        logout,
+        refreshUser,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );

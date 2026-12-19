@@ -1,10 +1,71 @@
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
 const KEY = "reaksi_token";
+const USER_KEY = "reaksi_user";
+
+const authListeners = new Set<() => void>();
+
+function notifyAuthChange() {
+  for (const listener of authListeners) {
+    listener();
+  }
+}
+
+export function subscribeAuth(listener: () => void) {
+  authListeners.add(listener);
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === KEY || event.key === USER_KEY) {
+      listener();
+    }
+  };
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", handleStorage);
+  }
+  return () => {
+    authListeners.delete(listener);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", handleStorage);
+    }
+  };
+}
 
 export const token = {
   get: () => (typeof window === "undefined" ? null : localStorage.getItem(KEY)),
-  set: (t: string) => localStorage.setItem(KEY, t),
-  clear: () => localStorage.removeItem(KEY),
+  set: (t: string) => {
+    if (typeof window === "undefined") return;
+    localStorage.setItem(KEY, t);
+    notifyAuthChange();
+  },
+  clear: () => {
+    if (typeof window === "undefined") return;
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(USER_KEY);
+    notifyAuthChange();
+  },
+};
+
+export const sessionUser = {
+  getRaw: () =>
+    typeof window === "undefined" ? null : localStorage.getItem(USER_KEY),
+  get: <T,>(): T | null => {
+    if (typeof window === "undefined") return null;
+    const raw = localStorage.getItem(USER_KEY);
+    if (!raw) return null;
+    try {
+      return JSON.parse(raw) as T;
+    } catch {
+      return null;
+    }
+  },
+  set: (user: unknown) => {
+    if (typeof window === "undefined") return;
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    notifyAuthChange();
+  },
+  clear: () => {
+    if (typeof window === "undefined") return;
+    localStorage.removeItem(USER_KEY);
+    notifyAuthChange();
+  },
 };
 
 export class ApiError extends Error {

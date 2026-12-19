@@ -238,7 +238,7 @@ export function ProjectWorkspaceShell({
                       {formatDateId(project.retentionEndsAt)}
                     </strong>
                   </span>
-                  <span className="rounded-full bg-osoft px-2.5 py-0.5 font-semibold text-brand-dark">
+                  <span className="rounded-full border border-brand/40 bg-osoft px-2.5 py-0.5 font-semibold text-ink">
                     Retensi: {remainingDaysLabel(project.retentionEndsAt)}
                   </span>
                 </>
@@ -261,29 +261,31 @@ export function ProjectWorkspaceShell({
             </div>
           )}
 
-          <nav
-            aria-label="Navigasi Proyek"
-            className="mt-4 flex gap-2 overflow-x-auto border-t border-line pt-4 print:hidden"
-          >
-            {tabs.map((tab) => {
-              const active = tab.exact
-                ? pathname === tab.href
-                : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
-              return (
-                <Link
-                  key={tab.href}
-                  href={tab.href}
-                  className={`rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition ${
-                    active
-                      ? "bg-g1 text-white"
-                      : "bg-surface text-mute hover:bg-gsoft hover:text-ink"
-                  }`}
-                >
-                  {tab.label}
-                </Link>
-              );
-            })}
-          </nav>
+          {tabs.length > 0 && (
+            <nav
+              aria-label="Navigasi Proyek"
+              className="mt-4 flex gap-2 overflow-x-auto border-t border-line pt-4 print:hidden"
+            >
+              {tabs.map((tab) => {
+                const active = tab.exact
+                  ? pathname === tab.href
+                  : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+                return (
+                  <Link
+                    key={tab.href}
+                    href={tab.href}
+                    className={`rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap transition ${
+                      active
+                        ? "bg-g1 text-white"
+                        : "bg-surface text-mute hover:bg-gsoft hover:text-ink"
+                    }`}
+                  >
+                    {tab.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          )}
         </header>}
 
         {children}
@@ -296,7 +298,7 @@ export function ProjectWorkspaceShell({
           closeOnEscape={!transitionBusy}
           onClose={() => setConfirmAction(null)}
         >
-          <div className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg">
             <h2 id="project-transition-title" className="font-display text-xl font-semibold text-ink">
               {confirmAction === "START_RETENTION"
                 ? "Konfirmasi Mulai Masa Retensi?"
@@ -311,7 +313,7 @@ export function ProjectWorkspaceShell({
             {transitionError && (
               <p
                 role="alert"
-                className="mt-3 rounded-lg bg-osoft p-2.5 text-xs text-ink"
+                className="mt-3 rounded-lg border-l-4 border-brand bg-osoft p-2.5 text-xs text-ink"
               >
                 {transitionError}
               </p>
@@ -322,7 +324,7 @@ export function ProjectWorkspaceShell({
                 type="button"
                 disabled={transitionBusy}
                 onClick={() => setConfirmAction(null)}
-                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface"
+                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Batal
               </button>
@@ -330,7 +332,7 @@ export function ProjectWorkspaceShell({
                 type="button"
                 disabled={transitionBusy}
                 onClick={handleConfirmTransition}
-                className="cursor-pointer rounded-lg bg-g1 px-4 py-2 text-sm font-semibold text-white hover:bg-g2 disabled:opacity-60"
+                className="cursor-pointer rounded-lg bg-g1 px-4 py-2 text-sm font-semibold text-white hover:bg-g2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {transitionBusy ? "Memproses..." : "Ya, Konfirmasi"}
               </button>

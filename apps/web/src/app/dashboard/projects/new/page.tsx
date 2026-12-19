@@ -155,7 +155,7 @@ function CreateProjectForm() {
               type="text"
               inputMode="numeric"
               pattern="^\d+(\.\d{1,2})?$"
-              className={field}
+              className={`${field} tabular-nums`}
               value={contractValue}
               onChange={(e) => setContractValue(e.target.value)}
               placeholder="200000000"
@@ -169,7 +169,7 @@ function CreateProjectForm() {
               type="text"
               inputMode="numeric"
               pattern="^\d+(\.\d{1,2})?$"
-              className={field}
+              className={`${field} tabular-nums`}
               value={initialCapital}
               onChange={(e) => setInitialCapital(e.target.value)}
               placeholder="150000000"
@@ -224,7 +224,7 @@ function CreateProjectForm() {
           <button
             type="submit"
             disabled={busy}
-            className="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:opacity-60"
+            className="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
           >
             {busy ? "Menyimpan..." : "Simpan Proyek"}
           </button>

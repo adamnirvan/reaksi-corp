@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { useProjectWorkspace } from "@/components/ProjectWorkspaceShell";
 import { Dialog } from "@/components/Dialog";
-import { confirmDailyAttendance } from "@/features/daily-reports/api";
+import { useAuth } from "@/features/auth/user-context";
+import {
+  confirmDailyAttendance,
+  getDailyReportCompleteness,
+} from "@/features/daily-reports/api";
 import {
   createDailyAttendance,
   getAttendances,
@@ -20,7 +24,7 @@ import {
 } from "@/lib/labels";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3";
+  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
 
 interface AttendanceDraft {
   workerId: string;
@@ -33,23 +37,33 @@ interface AttendanceDraft {
 
 export default function ProjectAttendancePage() {
   const project = useProjectWorkspace();
+  const { user } = useAuth();
+  const isSupervisor = user?.role === "SUPERVISOR";
 
   const [date, setDate] = useState<string>(todayIso());
   const [workers, setWorkers] = useState<Worker[]>([]);
   const [attendances, setAttendances] = useState<AttendanceRecordItem[]>([]);
+  const [isConfirmed, setIsConfirmed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+
+  const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState("");
 
   const [showModal, setShowModal] = useState(false);
   const [rows, setRows] = useState<AttendanceDraft[]>([]);
   const [busy, setBusy] = useState(false);
   const [modalError, setModalError] = useState("");
 
-  const fetchAttendances = useCallback(async () => {
-    const list = await getAttendances(project.id, date);
+  const fetchDayData = useCallback(async () => {
+    const [list, completeness] = await Promise.all([
+      getAttendances(project.id, date),
+      getDailyReportCompleteness(project.id, date, date).catch(() => null),
+    ]);
     setAttendances(list);
+    setIsConfirmed(Boolean(completeness?.days[0]?.attendanceConfirmed));
   }, [project.id, date]);
 
   useEffect(() => {
@@ -68,10 +82,14 @@ export default function ProjectAttendancePage() {
 
   useEffect(() => {
     let active = true;
-    getAttendances(project.id, date)
-      .then((list) => {
+    Promise.all([
+      getAttendances(project.id, date),
+      getDailyReportCompleteness(project.id, date, date).catch(() => null),
+    ])
+      .then(([list, completeness]) => {
         if (!active) return;
         setAttendances(list);
+        setIsConfirmed(Boolean(completeness?.days[0]?.attendanceConfirmed));
         setError("");
       })
       .catch((err: unknown) => {
@@ -116,22 +134,35 @@ export default function ProjectAttendancePage() {
           const w = workers.find((item) => item.id === patch.workerId);
           if (w) {
             next.jobTitle = w.defaultJobTitle ?? next.jobTitle;
-            next.dailyWage = w.defaultDailyWage ?? next.dailyWage;
+            if (next.status === "PRESENT") {
+              next.dailyWage = w.defaultDailyWage ?? next.dailyWage;
+            }
           }
         }
         if (patch.status && patch.status !== "PRESENT") {
           next.dailyWage = "0";
           next.overtimeHours = "0";
           next.overtimeAmount = "0";
+        } else if (patch.status === "PRESENT" && row.status !== "PRESENT") {
+          const w = workers.find((item) => item.id === next.workerId);
+          next.dailyWage = w?.defaultDailyWage ?? "150000";
         }
         return next;
       }),
     );
   }
 
+  function removeRow(index: number) {
+    setRows((prev) => (prev.length <= 1 ? prev : prev.filter((_, i) => i !== index)));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
+    if (rows.some((r) => !r.workerId.trim())) {
+      setModalError("Pilih pekerja untuk setiap baris presensi.");
+      return;
+    }
     setBusy(true);
     setModalError("");
     try {
@@ -149,7 +180,7 @@ export default function ProjectAttendancePage() {
       });
       setShowModal(false);
       setSuccessMsg(`Presensi tanggal ${formatDateId(date)} berhasil disimpan.`);
-      await fetchAttendances();
+      await fetchDayData();
     } catch (err: unknown) {
       setModalError(
         err instanceof Error ? err.message : "Gagal menyimpan presensi",
@@ -162,12 +193,21 @@ export default function ProjectAttendancePage() {
   async function handleConfirmAttendance() {
     if (confirming) return;
     setConfirming(true);
-    setError("");
+    setConfirmError("");
     try {
       await confirmDailyAttendance(project.id, date);
-      setSuccessMsg(`Presensi ${formatDateId(date)} berhasil dikonfirmasi${attendances.length === 0 ? " sebagai nihil" : ""}.`);
+      setIsConfirmed(true);
+      setShowConfirmModal(false);
+      setSuccessMsg(
+        `Presensi ${formatDateId(date)} berhasil dikonfirmasi${attendances.length === 0 ? " sebagai nihil" : ""}.`,
+      );
+      await fetchDayData();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Gagal mengonfirmasi presensi");
+      setConfirmError(
+        err instanceof Error
+          ? err.message
+          : "Gagal mengonfirmasi presensi",
+      );
     } finally {
       setConfirming(false);
     }
@@ -177,9 +217,22 @@ export default function ProjectAttendancePage() {
     <section className="rounded-[14px] border border-line bg-white p-5">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="font-display text-xl font-semibold text-ink">
-            Presensi Pekerja
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-xl font-semibold text-ink">
+              Presensi Pekerja
+            </h2>
+            {!loading && (
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  isConfirmed
+                    ? "bg-gsoft text-g1"
+                    : "bg-osoft text-ink"
+                }`}
+              >
+                {isConfirmed ? "Terkonfirmasi" : "Belum dikonfirmasi"}
+              </span>
+            )}
+          </div>
           <p className="mt-0.5 text-xs text-mute">
             Catatan kehadiran pekerja pada tanggal {formatDateId(date)}.
           </p>
@@ -192,27 +245,38 @@ export default function ProjectAttendancePage() {
             value={date}
             onChange={(e) => {
               setLoading(true);
+              setError("");
+              setSuccessMsg("");
+              setIsConfirmed(false);
               setDate(e.target.value);
             }}
             className={field}
           />
-          <button
-            type="button"
-            onClick={openModal}
-            disabled={workers.length === 0 || project.status === "COMPLETED"}
-            hidden={project.status === "COMPLETED"}
-            className="cursor-pointer rounded-lg bg-g2 px-4 py-2 text-sm font-semibold text-white hover:bg-g1 disabled:opacity-50"
-          >
-            Catat Presensi
-          </button>
           {project.status !== "COMPLETED" && (
             <button
               type="button"
-              onClick={handleConfirmAttendance}
-              disabled={loading || confirming}
+              onClick={openModal}
+              disabled={workers.length === 0}
+              className="cursor-pointer rounded-lg bg-g2 px-4 py-2 text-sm font-semibold text-white hover:bg-g1 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Catat Presensi
+            </button>
+          )}
+          {isSupervisor && project.status !== "COMPLETED" && (
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmError("");
+                setShowConfirmModal(true);
+              }}
+              disabled={loading || confirming || isConfirmed}
               className="cursor-pointer rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {confirming ? "Mengonfirmasi..." : "Konfirmasi Presensi"}
+              {isConfirmed
+                ? "Sudah Dikonfirmasi"
+                : confirming
+                  ? "Mengonfirmasi..."
+                  : "Konfirmasi Presensi"}
             </button>
           )}
         </div>
@@ -248,64 +312,142 @@ export default function ProjectAttendancePage() {
         </div>
       ) : (
         <div>
-        <div className="hidden overflow-x-auto md:block">
-          <table className="w-full border-collapse text-sm">
-            <thead>
-              <tr className="text-left text-mute">
-                <th className="border-b border-line px-3 py-2.5">Pekerja</th>
-                <th className="border-b border-line px-3 py-2.5">Status</th>
-                <th className="border-b border-line px-3 py-2.5">Jabatan</th>
-                <th className="border-b border-line px-3 py-2.5">
-                  Upah Harian
-                </th>
-                <th className="border-b border-line px-3 py-2.5">Lembur</th>
-              </tr>
-            </thead>
-            <tbody>
-              {attendances.map((item) => (
-                <tr key={item.id} className="hover:bg-gsoft/40">
-                  <td className="border-b border-line px-3 py-3 font-medium">
-                    {item.worker?.name ?? item.workerId}
-                  </td>
-                  <td className="border-b border-line px-3 py-3">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ATTENDANCE_STATUS_CLASSES[item.status]}`}>
-                      {ATTENDANCE_STATUS_LABEL[item.status]}
-                    </span>
-                  </td>
-                  <td className="border-b border-line px-3 py-3">
-                    {item.jobTitle ?? "-"}
-                  </td>
-                  <td className="border-b border-line px-3 py-3">
-                    {idr(Number(item.dailyWage))}
-                  </td>
-                  <td className="border-b border-line px-3 py-3">
-                    {item.overtimeHours} jam ({idr(Number(item.overtimeAmount))})
-                  </td>
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="text-left text-mute">
+                  <th className="border-b border-line px-3 py-2.5">Pekerja</th>
+                  <th className="border-b border-line px-3 py-2.5">Status</th>
+                  <th className="border-b border-line px-3 py-2.5">Jabatan</th>
+                  <th className="border-b border-line px-3 py-2.5 text-right">
+                    Upah Harian
+                  </th>
+                  <th className="border-b border-line px-3 py-2.5 text-right">
+                    Lembur
+                  </th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="grid gap-3 md:hidden">
-          {attendances.map((item) => (
-            <article key={item.id} className="grid gap-3 rounded-xl border border-line bg-surface/50 p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-semibold text-ink">{item.worker?.name ?? item.workerId}</h3>
-                  <p className="mt-0.5 text-xs text-mute">{item.jobTitle ?? "Tanpa jabatan"}</p>
+              </thead>
+              <tbody>
+                {attendances.map((item) => (
+                  <tr key={item.id} className="hover:bg-gsoft/40">
+                    <td className="border-b border-line px-3 py-3 font-medium">
+                      {item.worker?.name ?? item.workerId}
+                    </td>
+                    <td className="border-b border-line px-3 py-3">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ATTENDANCE_STATUS_CLASSES[item.status]}`}
+                      >
+                        {ATTENDANCE_STATUS_LABEL[item.status]}
+                      </span>
+                    </td>
+                    <td className="border-b border-line px-3 py-3">
+                      {item.jobTitle ?? "-"}
+                    </td>
+                    <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                      {idr(Number(item.dailyWage))}
+                    </td>
+                    <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap tabular-nums">
+                      {item.overtimeHours} jam ({idr(Number(item.overtimeAmount))})
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="grid gap-3 md:hidden">
+            {attendances.map((item) => (
+              <article
+                key={item.id}
+                className="grid gap-3 rounded-xl border border-line bg-surface/50 p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-semibold text-ink">
+                      {item.worker?.name ?? item.workerId}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-mute">
+                      {item.jobTitle ?? "Tanpa jabatan"}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${ATTENDANCE_STATUS_CLASSES[item.status]}`}
+                  >
+                    {ATTENDANCE_STATUS_LABEL[item.status]}
+                  </span>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${ATTENDANCE_STATUS_CLASSES[item.status]}`}>
-                  {ATTENDANCE_STATUS_LABEL[item.status]}
-                </span>
-              </div>
-              <dl className="grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm">
-                <div><dt className="text-xs font-semibold text-mute">Upah harian</dt><dd className="mt-0.5">{idr(Number(item.dailyWage))}</dd></div>
-                <div><dt className="text-xs font-semibold text-mute">Lembur</dt><dd className="mt-0.5">{item.overtimeHours} jam</dd><dd className="text-xs text-mute">{idr(Number(item.overtimeAmount))}</dd></div>
-              </dl>
-            </article>
-          ))}
+                <dl className="grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm">
+                  <div>
+                    <dt className="text-xs font-semibold text-mute">
+                      Upah harian
+                    </dt>
+                    <dd className="mt-0.5 tabular-nums">{idr(Number(item.dailyWage))}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-mute">Lembur</dt>
+                    <dd className="mt-0.5 tabular-nums">{item.overtimeHours} jam</dd>
+                    <dd className="text-xs text-mute tabular-nums">
+                      {idr(Number(item.overtimeAmount))}
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
+          </div>
         </div>
-        </div>
+      )}
+
+      {showConfirmModal && (
+        <Dialog
+          labelledBy="confirm-attendance-title"
+          closeOnEscape={!confirming}
+          onClose={() => setShowConfirmModal(false)}
+        >
+          <div className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg">
+            <h3
+              id="confirm-attendance-title"
+              className="font-display text-xl font-semibold text-ink"
+            >
+              Konfirmasi Presensi Harian?
+            </h3>
+            <p className="mt-2 text-sm text-mute">
+              {attendances.length === 0
+                ? `Belum ada pekerja tercatat pada ${formatDateId(date)}. Presensi akan dikonfirmasi sebagai nihil (0 pekerja).`
+                : `Anda akan mengonfirmasi ${attendances.length} catatan presensi pekerja pada tanggal ${formatDateId(date)}.`}
+            </p>
+            <p className="mt-2 text-xs text-mute">
+              Jika ada presensi baru yang ditambahkan setelah konfirmasi, status
+              konfirmasi akan otomatis dibatalkan untuk ditinjau ulang.
+            </p>
+
+            {confirmError && (
+              <p
+                role="alert"
+                className="mt-3 rounded-lg border-l-4 border-brand bg-osoft p-2.5 text-xs text-ink"
+              >
+                {confirmError}
+              </p>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                disabled={confirming}
+                onClick={() => setShowConfirmModal(false)}
+                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={confirming}
+                onClick={handleConfirmAttendance}
+                className="cursor-pointer rounded-lg bg-g2 px-4 py-2 text-sm font-semibold text-white hover:bg-g1 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {confirming ? "Mengonfirmasi..." : "Ya, Konfirmasi"}
+              </button>
+            </div>
+          </div>
+        </Dialog>
       )}
 
       {showModal && (
@@ -316,119 +458,143 @@ export default function ProjectAttendancePage() {
         >
           <form
             onSubmit={handleSubmit}
-            className="w-full max-w-2xl rounded-[14px] border border-line bg-white p-6 shadow-xl"
+            className="w-full max-w-2xl rounded-[14px] border border-line bg-white p-6 shadow-lg"
           >
-            <h3 id="attendance-dialog-title" className="font-display text-xl font-semibold">
+            <h3
+              id="attendance-dialog-title"
+              className="font-display text-xl font-semibold"
+            >
               Catat Presensi ({formatDateId(date)})
             </h3>
 
             <div className="mt-4 grid max-h-[60vh] gap-4 overflow-y-auto pr-1">
-              {rows.map((row, idx) => (
-                <div
-                  key={idx}
-                  className="grid gap-3 rounded-lg border border-line bg-surface p-4"
-                >
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <label className="grid gap-1 text-xs font-semibold">
-                      Pekerja
-                      <select
-                        className={field}
-                        value={row.workerId}
-                        onChange={(e) =>
-                          updateRow(idx, { workerId: e.target.value })
-                        }
-                        required
-                      >
-                        {workers.map((w) => (
-                          <option key={w.id} value={w.id}>
-                            {w.name}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+              {rows.map((row, idx) => {
+                const isPresent = row.status === "PRESENT";
+                return (
+                  <div
+                    key={idx}
+                    className="grid gap-3 rounded-lg border border-line bg-surface p-4"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-mute">
+                        Baris {idx + 1}
+                      </span>
+                      {rows.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeRow(idx)}
+                          className="cursor-pointer text-xs font-semibold text-brand-dark hover:underline"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
 
-                    <label className="grid gap-1 text-xs font-semibold">
-                      Status
-                      <select
-                        className={field}
-                        value={row.status}
-                        onChange={(e) =>
-                          updateRow(idx, {
-                            status: e.target.value as AttendanceStatus,
-                          })
-                        }
-                      >
-                        <option value="PRESENT">Hadir</option>
-                        <option value="ABSENT">Tidak hadir</option>
-                        <option value="SICK">Sakit</option>
-                        <option value="LEAVE">Izin</option>
-                      </select>
-                    </label>
-                  </div>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="grid gap-1 text-xs font-semibold">
+                        Pekerja
+                        <select
+                          className={field}
+                          value={row.workerId}
+                          onChange={(e) =>
+                            updateRow(idx, { workerId: e.target.value })
+                          }
+                          required
+                        >
+                          {workers.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+
+                      <label className="grid gap-1 text-xs font-semibold">
+                        Status
+                        <select
+                          className={field}
+                          value={row.status}
+                          onChange={(e) =>
+                            updateRow(idx, {
+                              status: e.target.value as AttendanceStatus,
+                            })
+                          }
+                        >
+                          <option value="PRESENT">Hadir</option>
+                          <option value="ABSENT">Tidak hadir</option>
+                          <option value="SICK">Sakit</option>
+                          <option value="LEAVE">Izin</option>
+                        </select>
+                      </label>
+                    </div>
 
                     <div className="grid gap-3 md:grid-cols-2">
-                    <label className="grid gap-1 text-xs font-semibold">
-                      Jabatan
-                      <input
-                        className={field}
-                        value={row.jobTitle}
-                        onChange={(e) =>
-                          updateRow(idx, { jobTitle: e.target.value })
-                        }
-                        placeholder="Tukang taman"
-                      />
-                    </label>
+                      <label className="grid gap-1 text-xs font-semibold">
+                        Jabatan
+                        <input
+                          className={field}
+                          value={row.jobTitle}
+                          onChange={(e) =>
+                            updateRow(idx, { jobTitle: e.target.value })
+                          }
+                          placeholder="Tukang taman"
+                        />
+                      </label>
 
-                    <label className="grid gap-1 text-xs font-semibold">
-                      Upah Harian
-                      <input
-                        className={field}
-                        inputMode="numeric"
-                        pattern="^\d+(\.\d{1,2})?$"
-                        value={row.dailyWage}
-                        onChange={(e) =>
-                          updateRow(idx, { dailyWage: e.target.value })
-                        }
-                        required
-                      />
-                    </label>
+                      <label className="grid gap-1 text-xs font-semibold">
+                        Upah Harian
+                        <input
+                          className={field}
+                          inputMode="numeric"
+                          pattern="^\d+(\.\d{1,2})?$"
+                          value={row.dailyWage}
+                          disabled={!isPresent}
+                          onChange={(e) =>
+                            updateRow(idx, { dailyWage: e.target.value })
+                          }
+                          required
+                        />
+                      </label>
 
-                    <label className="grid gap-1 text-xs font-semibold">
-                      Jam Lembur
-                      <input
-                        className={field}
-                        inputMode="numeric"
-                        pattern="^\d+(\.\d{1,2})?$"
-                        value={row.overtimeHours}
-                        onChange={(e) =>
-                          updateRow(idx, { overtimeHours: e.target.value })
-                        }
-                        required
-                      />
-                    </label>
+                      <label className="grid gap-1 text-xs font-semibold">
+                        Jam Lembur
+                        <input
+                          className={field}
+                          inputMode="numeric"
+                          pattern="^\d+(\.\d{1,2})?$"
+                          value={row.overtimeHours}
+                          disabled={!isPresent}
+                          onChange={(e) =>
+                            updateRow(idx, { overtimeHours: e.target.value })
+                          }
+                          required
+                        />
+                      </label>
 
-                    <label className="grid gap-1 text-xs font-semibold">
-                      Upah Lembur
-                      <input
-                        className={field}
-                        inputMode="numeric"
-                        pattern="^\d+(\.\d{1,2})?$"
-                        value={row.overtimeAmount}
-                        onChange={(e) =>
-                          updateRow(idx, { overtimeAmount: e.target.value })
-                        }
-                        required
-                      />
-                    </label>
+                      <label className="grid gap-1 text-xs font-semibold">
+                        Upah Lembur
+                        <input
+                          className={field}
+                          inputMode="numeric"
+                          pattern="^\d+(\.\d{1,2})?$"
+                          value={row.overtimeAmount}
+                          disabled={!isPresent}
+                          onChange={(e) =>
+                            updateRow(idx, { overtimeAmount: e.target.value })
+                          }
+                          required
+                        />
+                      </label>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {modalError && (
               <p
                 role="alert"
-                className="mt-3 rounded-lg bg-osoft p-2.5 text-xs text-ink"
+                className="mt-3 rounded-lg border-l-4 border-brand bg-osoft p-2.5 text-xs text-ink"
               >
                 {modalError}
               </p>
@@ -461,14 +627,14 @@ export default function ProjectAttendancePage() {
                   type="button"
                   disabled={busy}
                   onClick={() => setShowModal(false)}
-                  className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:bg-surface"
+                  className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="cursor-pointer rounded-lg bg-g2 px-5 py-2 text-sm font-semibold text-white hover:bg-g1 disabled:opacity-60"
+                  className="cursor-pointer rounded-lg bg-g2 px-5 py-2 text-sm font-semibold text-white hover:bg-g1 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy ? "Menyimpan..." : "Simpan Presensi"}
                 </button>
