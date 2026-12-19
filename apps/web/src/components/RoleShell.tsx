@@ -1,11 +1,22 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/user-context";
 import { getNavForRole } from "@/config/navigation";
+
+function SessionLoadingFallback({ label = "Memuat sesi..." }: { label?: string }) {
+  return (
+    <div className="grid min-h-screen place-items-center bg-surface p-6">
+      <div className="grid w-full max-w-xs gap-3 rounded-[14px] border border-line bg-white p-6 text-center">
+        <div className="mx-auto h-8 w-24 animate-pulse rounded-lg bg-gsoft" />
+        <p className="text-sm font-medium text-mute">{label}</p>
+      </div>
+    </div>
+  );
+}
 
 function RoleShellInner({
   expectedRole,
@@ -14,27 +25,32 @@ function RoleShellInner({
   expectedRole?: "DIRECTOR" | "SUPERVISOR";
   children: React.ReactNode;
 }) {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, loggingOut, logout } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const redirectedRef = useRef(false);
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || loggingOut) return;
     if (!user) {
-      router.replace("/login");
+      if (!redirectedRef.current) {
+        redirectedRef.current = true;
+        router.replace("/login");
+      }
       return;
     }
+    redirectedRef.current = false;
     if (expectedRole && user.role !== expectedRole) {
       router.replace("/dashboard");
     }
-  }, [loading, user, expectedRole, router]);
+  }, [loading, loggingOut, user, expectedRole, router]);
+
+  if (loggingOut) {
+    return <SessionLoadingFallback label="Keluar dari sesi..." />;
+  }
 
   if (loading || !user || (expectedRole && user.role !== expectedRole)) {
-    return (
-      <div className="grid min-h-screen place-items-center text-mute">
-        Memuat sesi...
-      </div>
-    );
+    return <SessionLoadingFallback />;
   }
 
   const menu = getNavForRole(user.role);
@@ -42,8 +58,18 @@ function RoleShellInner({
   return (
     <div className="grid min-h-screen md:grid-cols-[236px_1fr] print:block">
       <aside className="flex flex-wrap items-center gap-6 bg-g1 p-4 text-white md:flex-col md:items-stretch md:p-5 print:hidden">
-        <Link href="/dashboard" className="w-28 rounded-[14px] p-1.5" style={{ backgroundColor: "#fff" }}>
-          <Image src="/logo.png" alt="Reaksi Corp" width={5669} height={5669} className="block w-full" />
+        <Link
+          href="/dashboard"
+          className="w-28 rounded-[14px] p-1.5"
+          style={{ backgroundColor: "#fff" }}
+        >
+          <Image
+            src="/logo.png"
+            alt="Reaksi Corp"
+            width={5669}
+            height={5669}
+            className="block w-full"
+          />
         </Link>
 
         <nav
@@ -98,13 +124,7 @@ export function RoleShell({
   children: React.ReactNode;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="grid min-h-screen place-items-center text-mute">
-          Memuat sesi...
-        </div>
-      }
-    >
+    <Suspense fallback={<SessionLoadingFallback />}>
       <RoleShellInner expectedRole={expectedRole}>{children}</RoleShellInner>
     </Suspense>
   );

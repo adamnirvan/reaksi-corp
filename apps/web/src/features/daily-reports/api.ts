@@ -98,15 +98,55 @@ export const getDailyReportDetail = (projectId: string, date: string) => {
   );
 };
 
+export type DailyReportCompletenessDay = {
+  date: string;
+  attendanceConfirmed: boolean;
+  expensesConfirmed: boolean;
+  complete: boolean;
+  missingSections: Array<"attendance" | "expenses">;
+};
+
+export type DailyReportCompletenessResponse = {
+  projectId: string;
+  days: DailyReportCompletenessDay[];
+};
+
+export type DailyReportConfirmResponse = {
+  id: string;
+  projectId: string;
+  date: string;
+  attendanceConfirmedAt: string | null;
+  attendanceConfirmedById: string | null;
+  expensesConfirmedAt: string | null;
+  expensesConfirmedById: string | null;
+};
+
+export const getDailyReportCompleteness = (
+  projectId: string,
+  from: string,
+  to: string,
+) => {
+  const params = new URLSearchParams({ projectId, from, to });
+  return api<DailyReportCompletenessResponse>(
+    `/daily-reports/completeness?${params.toString()}`,
+  );
+};
+
 export const confirmDailyAttendance = (projectId: string, date: string) =>
-  api(`/daily-reports/${projectId}/${date}/attendance/confirm`, {
-    method: "PATCH",
-  });
+  api<DailyReportConfirmResponse>(
+    `/daily-reports/${projectId}/${date}/attendance/confirm`,
+    {
+      method: "PATCH",
+    },
+  );
 
 export const confirmDailyExpenses = (projectId: string, date: string) =>
-  api(`/daily-reports/${projectId}/${date}/expenses/confirm`, {
-    method: "PATCH",
-  });
+  api<DailyReportConfirmResponse>(
+    `/daily-reports/${projectId}/${date}/expenses/confirm`,
+    {
+      method: "PATCH",
+    },
+  );
 
 export const generateSevenDayInsight = (
   projectId: string,

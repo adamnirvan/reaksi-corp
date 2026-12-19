@@ -24,6 +24,9 @@ export class DailyReportCompletenessService {
       select: { id: true, startDate: true, endDate: true, status: true },
     });
     if (!project) throw new NotFoundException('Proyek tidak ditemukan atau bukan tanggung jawab Supervisor ini.');
+    if (project.status === 'COMPLETED') {
+      throw new BadRequestException('Proyek sudah selesai (COMPLETED). Konfirmasi laporan tidak dapat diubah.');
+    }
     if (date < project.startDate || date > project.endDate) throw new BadRequestException('Tanggal harus berada dalam periode proyek.');
 
     const timestamp = new Date();
@@ -42,8 +45,14 @@ export class DailyReportCompletenessService {
     const start = parseDay(from);
     const end = parseDay(to);
     if (start > end) throw new BadRequestException('from tidak boleh melewati to');
-    const project = await this.prisma.project.findUnique({ where: { id: projectId }, select: { id: true } });
-    if (!project) throw new NotFoundException('Proyek tidak ditemukan');
+    const project = await this.prisma.project.findFirst({
+      where: {
+        id: projectId,
+        ...(user.role === 'DIRECTOR' ? {} : { supervisorId: user.sub }),
+      },
+      select: { id: true },
+    });
+    if (!project) throw new NotFoundException('Proyek tidak ditemukan atau tidak memiliki akses');
     const reports = await this.prisma.dailyReport.findMany({
       where: { projectId, date: { gte: start, lte: end } },
       select: { date: true, attendanceConfirmedAt: true, expensesConfirmedAt: true },

@@ -12,7 +12,7 @@ export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
 
 export const PROJECT_STATUS_CLASSES: Record<ProjectStatus, string> = {
   ACTIVE: "border-g3/30 bg-gsoft text-g1",
-  RETENTION: "border-brand/30 bg-osoft text-brand-dark",
+  RETENTION: "border-brand/40 bg-osoft text-ink",
   COMPLETED: "border-line bg-surface text-mute",
 };
 
@@ -25,8 +25,8 @@ export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus, string> = {
 
 export const ATTENDANCE_STATUS_CLASSES: Record<AttendanceStatus, string> = {
   PRESENT: "bg-gsoft text-g1",
-  ABSENT: "bg-osoft text-brand-dark",
-  SICK: "bg-osoft text-brand-dark",
+  ABSENT: "border border-brand/40 bg-osoft text-ink",
+  SICK: "border border-brand/40 bg-osoft text-ink",
   LEAVE: "bg-surface text-mute",
 };
 

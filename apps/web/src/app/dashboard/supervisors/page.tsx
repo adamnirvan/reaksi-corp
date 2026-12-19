@@ -77,7 +77,7 @@ function SupervisorsManagementContent() {
   }
 
   return (
-    <div className="mx-auto grid max-w-[1000px] content-start gap-6">
+    <div className="mx-auto grid max-w-[1150px] content-start gap-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl font-semibold text-ink">
@@ -171,7 +171,7 @@ function SupervisorsManagementContent() {
         >
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-xl"
+            className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg"
           >
             <h2 id="add-supervisor-title" className="font-display text-xl font-semibold">
               Tambah Supervisor
@@ -214,7 +214,7 @@ function SupervisorsManagementContent() {
             {modalError && (
               <p
                 role="alert"
-                className="mt-3 rounded-lg bg-osoft p-2.5 text-xs text-ink"
+                className="mt-3 rounded-lg border-l-4 border-brand bg-osoft p-2.5 text-xs text-ink"
               >
                 {modalError}
               </p>
@@ -225,14 +225,14 @@ function SupervisorsManagementContent() {
                 type="button"
                 disabled={busy}
                 onClick={() => setShowAdd(false)}
-                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:bg-surface"
+                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Batal
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="cursor-pointer rounded-[10px] bg-brand px-5 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:opacity-60"
+                className="cursor-pointer rounded-[10px] bg-brand px-5 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {busy ? "Menyimpan..." : "Simpan"}
               </button>

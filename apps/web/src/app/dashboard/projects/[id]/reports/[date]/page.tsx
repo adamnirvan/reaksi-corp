@@ -83,26 +83,26 @@ export default function ProjectDailyReportDetailPage() {
         <>
           <section className="grid gap-4 sm:grid-cols-3">
             <div className="rounded-[14px] border border-line bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-mute">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Pekerja Hadir
               </p>
-              <p className="mt-1 font-display text-2xl font-semibold">
+              <p className="mt-1 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
                 {detail.summary.presentCount} / {detail.summary.totalWorkers}
               </p>
             </div>
             <div className="rounded-[14px] border border-line bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-mute">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Upah & Lembur
               </p>
-              <p className="mt-1 font-display text-2xl font-semibold">
+              <p className="mt-1 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
                 {idr(detail.summary.totalWages + detail.summary.totalOvertime)}
               </p>
             </div>
             <div className="rounded-[14px] border border-line bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-mute">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Pengeluaran
               </p>
-              <p className="mt-1 font-display text-2xl font-semibold text-brand-dark">
+              <p className="mt-1 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
                 {idr(detail.summary.totalExpenseAmount)}
               </p>
             </div>
@@ -131,10 +131,10 @@ export default function ProjectDailyReportDetailPage() {
                       <th className="border-b border-line px-3 py-2.5">
                         Jabatan
                       </th>
-                      <th className="border-b border-line px-3 py-2.5">
+                      <th className="border-b border-line px-3 py-2.5 text-right">
                         Upah Harian
                       </th>
-                      <th className="border-b border-line px-3 py-2.5">
+                      <th className="border-b border-line px-3 py-2.5 text-right">
                         Lembur
                       </th>
                     </tr>
@@ -153,10 +153,10 @@ export default function ProjectDailyReportDetailPage() {
                         <td className="border-b border-line px-3 py-3">
                           {att.jobTitle ?? "-"}
                         </td>
-                        <td className="border-b border-line px-3 py-3">
+                        <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap tabular-nums">
                           {idr(Number(att.dailyWage))}
                         </td>
-                        <td className="border-b border-line px-3 py-3">
+                        <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap tabular-nums">
                           {att.overtimeHours} jam ({idr(Number(att.overtimeAmount))})
                         </td>
                       </tr>
@@ -172,8 +172,8 @@ export default function ProjectDailyReportDetailPage() {
                       <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${ATTENDANCE_STATUS_CLASSES[att.status]}`}>{ATTENDANCE_STATUS_LABEL[att.status]}</span>
                     </div>
                     <dl className="grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm">
-                      <div><dt className="text-xs font-semibold text-mute">Upah harian</dt><dd className="mt-0.5">{idr(Number(att.dailyWage))}</dd></div>
-                      <div><dt className="text-xs font-semibold text-mute">Lembur</dt><dd className="mt-0.5">{att.overtimeHours} jam</dd><dd className="text-xs text-mute">{idr(Number(att.overtimeAmount))}</dd></div>
+                      <div><dt className="text-xs font-semibold text-mute">Upah harian</dt><dd className="mt-0.5 tabular-nums">{idr(Number(att.dailyWage))}</dd></div>
+                      <div><dt className="text-xs font-semibold text-mute">Lembur</dt><dd className="mt-0.5 tabular-nums">{att.overtimeHours} jam</dd><dd className="text-xs text-mute tabular-nums">{idr(Number(att.overtimeAmount))}</dd></div>
                     </dl>
                   </li>
                 ))}
@@ -218,7 +218,7 @@ export default function ProjectDailyReportDetailPage() {
                         <td className="border-b border-line px-3 py-3">
                           {exp.description}
                         </td>
-                        <td className="border-b border-line px-3 py-3 text-right font-medium">
+                        <td className="border-b border-line px-3 py-3 text-right font-medium whitespace-nowrap tabular-nums">
                           {idr(Number(exp.amount))}
                         </td>
                       </tr>
@@ -231,7 +231,7 @@ export default function ProjectDailyReportDetailPage() {
                   <li key={exp.id} className="grid gap-3 rounded-xl border border-line bg-surface/50 p-4">
                     <div className="flex items-start justify-between gap-3">
                       <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-semibold text-ink">{EXPENSE_CATEGORY_LABEL[exp.category]}</span>
-                      <strong className="text-right text-sm text-ink">{idr(Number(exp.amount))}</strong>
+                      <strong className="shrink-0 text-right text-sm text-ink tabular-nums">{idr(Number(exp.amount))}</strong>
                     </div>
                     <p className="border-t border-line pt-3 text-sm text-ink">{exp.description}</p>
                   </li>

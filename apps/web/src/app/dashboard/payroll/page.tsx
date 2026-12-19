@@ -131,7 +131,7 @@ function PayrollManagementContent() {
           type="button"
           onClick={() => setDialogOpen(true)}
           disabled={loading}
-          className="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink transition hover:bg-brand-dark disabled:opacity-60"
+          className="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
         >
           Buat Rekap Penggajian
         </button>
@@ -243,7 +243,7 @@ function PayrollManagementContent() {
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Payroll
               </p>
-              <p className="mt-2 font-display text-2xl font-semibold text-g1">
+              <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-g1">
                 {idr(summary.totalPayroll)}
               </p>
             </div>
@@ -251,7 +251,7 @@ function PayrollManagementContent() {
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Jumlah Pekerja
               </p>
-              <p className="mt-2 font-display text-2xl font-semibold text-ink">
+              <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
                 {summary.workerCount}
               </p>
             </div>
@@ -259,7 +259,7 @@ function PayrollManagementContent() {
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Hari Kerja
               </p>
-              <p className="mt-2 font-display text-2xl font-semibold text-ink">
+              <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
                 {summary.totalWorkDays} hari
               </p>
             </div>
@@ -267,7 +267,7 @@ function PayrollManagementContent() {
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Lembur
               </p>
-              <p className="mt-2 font-display text-2xl font-semibold text-ink">
+              <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
                 {idr(summary.totalOvertime)}
               </p>
             </div>
@@ -320,8 +320,10 @@ function PayrollManagementContent() {
                 <tr className="text-left text-mute">
                   <th className="border-b border-line px-3 py-3">Proyek</th>
                   <th className="border-b border-line px-3 py-3">Periode</th>
-                  <th className="border-b border-line px-3 py-3">Pekerja</th>
-                  <th className="border-b border-line px-3 py-3">
+                  <th className="border-b border-line px-3 py-3 text-right">
+                    Pekerja
+                  </th>
+                  <th className="border-b border-line px-3 py-3 text-right">
                     Total Penggajian
                   </th>
                   <th className="border-b border-line px-3 py-3">Dibuat</th>
@@ -340,10 +342,10 @@ function PayrollManagementContent() {
                       {formatDateId(payroll.startDate)} sampai{" "}
                       {formatDateId(payroll.endDate)}
                     </td>
-                    <td className="border-b border-line px-3 py-4">
+                    <td className="border-b border-line px-3 py-4 text-right whitespace-nowrap tabular-nums">
                       {payroll.details.length} pekerja
                     </td>
-                    <td className="border-b border-line px-3 py-4 font-semibold text-g1 whitespace-nowrap">
+                    <td className="border-b border-line px-3 py-4 text-right font-semibold text-g1 whitespace-nowrap tabular-nums">
                       {idr(getPayrollRowTotal(payroll))}
                     </td>
                     <td className="border-b border-line px-3 py-4 whitespace-nowrap text-mute">
@@ -367,7 +369,7 @@ function PayrollManagementContent() {
               <article key={payroll.id} className="grid gap-3 rounded-xl border border-line bg-surface/50 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <h3 className="font-display text-lg font-semibold text-ink">{payroll.project.name}</h3>
-                  <strong className="shrink-0 text-sm text-g1">{idr(getPayrollRowTotal(payroll))}</strong>
+                  <strong className="shrink-0 text-sm text-g1 tabular-nums">{idr(getPayrollRowTotal(payroll))}</strong>
                 </div>
                 <dl className="grid gap-2 border-t border-line pt-3 text-sm sm:grid-cols-2">
                   <div><dt className="text-xs font-semibold text-mute">Periode</dt><dd className="mt-0.5">{formatDateId(payroll.startDate)} sampai {formatDateId(payroll.endDate)}</dd></div>

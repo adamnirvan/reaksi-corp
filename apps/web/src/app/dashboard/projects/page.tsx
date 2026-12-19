@@ -108,6 +108,7 @@ export default function ProjectsListPage() {
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-white p-4">
         <input
           type="search"
+          aria-label="Cari proyek atau supervisor"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari nama proyek atau supervisor..."
@@ -170,7 +171,7 @@ export default function ProjectsListPage() {
                   <th className="border-b border-line px-3 py-3">Supervisor</th>
                   <th className="border-b border-line px-3 py-3">Periode</th>
                   {isDirector && (
-                    <th className="border-b border-line px-3 py-3">
+                    <th className="border-b border-line px-3 py-3 text-right">
                       Nilai Kontrak
                     </th>
                   )}
@@ -195,7 +196,7 @@ export default function ProjectsListPage() {
                         </span>
                       </div>
                       {project.description && (
-                        <p className="mt-1 text-xs text-mute">
+                        <p className="mt-1 line-clamp-2 max-w-sm text-xs text-mute">
                           {project.description}
                         </p>
                       )}
@@ -216,9 +217,9 @@ export default function ProjectsListPage() {
                       </span>
                     </td>
                     {isDirector && (
-                      <td className="border-b border-line px-3 py-4 whitespace-nowrap font-medium">
+                      <td className="border-b border-line px-3 py-4 text-right whitespace-nowrap font-medium tabular-nums">
                         <div>{idr(Number(project.contractValue))}</div>
-                        <span className="text-xs text-mute">
+                        <span className="text-xs font-normal text-mute">
                           Modal awal: {idr(Number(project.initialCapital))}
                         </span>
                       </td>
@@ -229,7 +230,7 @@ export default function ProjectsListPage() {
                           href={`/dashboard/projects/${project.id}${isDirector ? "" : "/attendance"}`}
                           className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-g1 hover:bg-gsoft"
                         >
-                          Buka ruang kerja
+                          Buka Ruang Kerja
                         </Link>
                         {isDirector && (
                           <button
@@ -284,8 +285,8 @@ export default function ProjectsListPage() {
                   {isDirector && (
                     <div>
                       <dt className="text-xs font-semibold text-mute">Nilai kontrak</dt>
-                      <dd className="mt-0.5 font-semibold text-ink">{idr(Number(project.contractValue))}</dd>
-                      <dd className="text-xs text-mute">Modal awal: {idr(Number(project.initialCapital))}</dd>
+                      <dd className="mt-0.5 font-semibold text-ink tabular-nums">{idr(Number(project.contractValue))}</dd>
+                      <dd className="text-xs text-mute tabular-nums">Modal awal: {idr(Number(project.initialCapital))}</dd>
                     </div>
                   )}
                 </dl>
@@ -294,7 +295,7 @@ export default function ProjectsListPage() {
                     href={`/dashboard/projects/${project.id}${isDirector ? "" : "/attendance"}`}
                     className="rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-g1 hover:bg-gsoft"
                   >
-                    Buka Workspace
+                    Buka Ruang Kerja
                   </Link>
                   {isDirector && (
                     <button
@@ -321,7 +322,7 @@ export default function ProjectsListPage() {
           closeOnEscape={!deleting}
           onClose={() => setConfirmTarget(null)}
         >
-          <div className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-xl">
+          <div className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg">
             <h2 id="delete-project-title" className="font-display text-xl font-semibold">
               Hapus Proyek?
             </h2>
@@ -334,7 +335,7 @@ export default function ProjectsListPage() {
             {deleteError && (
               <p
                 role="alert"
-                className="mt-3 rounded-lg bg-osoft p-2.5 text-xs text-ink"
+                className="mt-3 rounded-lg border-l-4 border-brand bg-osoft p-2.5 text-xs text-ink"
               >
                 {deleteError}
               </p>
@@ -345,7 +346,7 @@ export default function ProjectsListPage() {
                 type="button"
                 disabled={deleting}
                 onClick={() => setConfirmTarget(null)}
-                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface"
+                className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Batal
               </button>
@@ -353,7 +354,7 @@ export default function ProjectsListPage() {
                 type="button"
                 disabled={deleting}
                 onClick={handleDelete}
-                className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:opacity-60"
+                className="cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {deleting ? "Menghapus..." : "Ya, Hapus"}
               </button>

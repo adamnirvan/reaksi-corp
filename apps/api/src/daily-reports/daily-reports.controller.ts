@@ -47,18 +47,51 @@ export class DailyReportsController {
 
   @Patch(':projectId/:date/attendance/confirm')
   @Roles('SUPERVISOR')
+  @ApiOperation({
+    summary: 'Konfirmasi presensi harian proyek oleh Supervisor',
+  })
+  @ApiOkResponse({
+    description: 'Presensi harian berhasil dikonfirmasi',
+  })
+  @ApiForbiddenResponse({
+    description: 'Hanya Supervisor yang dapat mengonfirmasi laporan',
+  })
+  @ApiNotFoundResponse({
+    description: 'Proyek tidak ditemukan atau bukan tanggung jawab Supervisor ini',
+  })
   confirmAttendance(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('date') date: string, @CurrentUser() user: any) {
     return this.completenessService.confirm(projectId, date, 'attendance', user);
   }
 
   @Patch(':projectId/:date/expenses/confirm')
   @Roles('SUPERVISOR')
+  @ApiOperation({
+    summary: 'Konfirmasi pengeluaran harian proyek oleh Supervisor',
+  })
+  @ApiOkResponse({
+    description: 'Pengeluaran harian berhasil dikonfirmasi',
+  })
+  @ApiForbiddenResponse({
+    description: 'Hanya Supervisor yang dapat mengonfirmasi laporan',
+  })
+  @ApiNotFoundResponse({
+    description: 'Proyek tidak ditemukan atau bukan tanggung jawab Supervisor ini',
+  })
   confirmExpenses(@Param('projectId', ParseUUIDPipe) projectId: string, @Param('date') date: string, @CurrentUser() user: any) {
     return this.completenessService.confirm(projectId, date, 'expenses', user);
   }
 
   @Get('completeness')
-  @Roles('DIRECTOR')
+  @Roles('DIRECTOR', 'SUPERVISOR')
+  @ApiOperation({
+    summary: 'Mengambil status konfirmasi laporan harian proyek dalam rentang tanggal',
+  })
+  @ApiOkResponse({
+    description: 'Status kelengkapan laporan harian berhasil diambil',
+  })
+  @ApiNotFoundResponse({
+    description: 'Proyek tidak ditemukan atau tidak memiliki akses',
+  })
   getCompleteness(@Query('projectId', ParseUUIDPipe) projectId: string, @Query('from') from: string, @Query('to') to: string, @CurrentUser() user: any) {
     return this.completenessService.getStatus(projectId, from, to, user);
   }

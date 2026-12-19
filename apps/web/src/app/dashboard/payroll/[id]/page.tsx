@@ -51,14 +51,14 @@ function PayrollDetailContent() {
   };
 
   return (
-    <div className="mx-auto grid max-w-[1100px] content-start gap-6">
+    <div className="mx-auto grid max-w-[1150px] content-start gap-6">
       <header className="flex flex-wrap items-center justify-between gap-4 print:hidden">
         <div>
           <Link
             href="/dashboard/payroll"
             className="text-xs font-semibold text-g2 hover:underline"
           >
-            ← Kembali ke Manajemen Penggajian
+            Kembali ke Manajemen Penggajian
           </Link>
           <h1 className="mt-1 font-display text-3xl font-semibold text-ink">
             Detail Penggajian
@@ -73,7 +73,7 @@ function PayrollDetailContent() {
           type="button"
           onClick={() => window.print()}
           disabled={loading || !payroll}
-          className="cursor-pointer rounded-lg bg-g1 px-4 py-2.5 text-sm font-semibold text-white hover:bg-g2 disabled:opacity-60"
+          className="cursor-pointer rounded-lg bg-g1 px-4 py-2.5 text-sm font-semibold text-white hover:bg-g2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           Cetak Rekapitulasi Penggajian
         </button>
@@ -153,42 +153,42 @@ function PayrollDetailContent() {
 
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div className="rounded-[14px] border border-line bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-mute">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Penggajian
               </p>
-              <p className="mt-1 font-display text-xl font-semibold text-g1">
+              <p className="mt-1 font-display text-xl font-semibold tracking-tight tabular-nums text-g1">
                 {idr(totals.totalAmount)}
               </p>
             </div>
             <div className="rounded-[14px] border border-line bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-mute">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Pekerja
               </p>
-              <p className="mt-1 font-display text-xl font-semibold text-ink">
+              <p className="mt-1 font-display text-xl font-semibold tracking-tight tabular-nums text-ink">
                 {totals.workerCount}
               </p>
             </div>
             <div className="rounded-[14px] border border-line bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-mute">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Hari Kerja
               </p>
-              <p className="mt-1 font-display text-xl font-semibold text-ink">
+              <p className="mt-1 font-display text-xl font-semibold tracking-tight tabular-nums text-ink">
                 {totals.totalWorkDays} hari
               </p>
             </div>
             <div className="rounded-[14px] border border-line bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-mute">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Upah
               </p>
-              <p className="mt-1 font-display text-xl font-semibold text-ink">
+              <p className="mt-1 font-display text-xl font-semibold tracking-tight tabular-nums text-ink">
                 {idr(totals.totalWage)}
               </p>
             </div>
             <div className="rounded-[14px] border border-line bg-white p-4">
-              <p className="text-xs font-semibold uppercase text-mute">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Lembur
               </p>
-              <p className="mt-1 font-display text-xl font-semibold text-ink">
+              <p className="mt-1 font-display text-xl font-semibold tracking-tight tabular-nums text-ink">
                 {idr(totals.totalOvertime)}
               </p>
             </div>
@@ -245,16 +245,16 @@ function PayrollDetailContent() {
                             </span>
                           )}
                         </td>
-                        <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap">
+                        <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap tabular-nums">
                           {item.totalWorkDays} hari
                         </td>
-                        <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap">
+                        <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap tabular-nums">
                           {idr(Number(item.totalWage))}
                         </td>
-                        <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap">
+                        <td className="border-b border-line px-3 py-3 text-right whitespace-nowrap tabular-nums">
                           {idr(Number(item.totalOvertime))}
                         </td>
-                        <td className="border-b border-line px-3 py-3 text-right font-semibold text-g1 whitespace-nowrap">
+                        <td className="border-b border-line px-3 py-3 text-right font-semibold text-g1 whitespace-nowrap tabular-nums">
                           {idr(Number(item.totalAmount))}
                         </td>
                         <td className="border-b border-line px-3 py-3 text-mute">
@@ -266,16 +266,16 @@ function PayrollDetailContent() {
                   <tfoot>
                     <tr className="bg-surface font-semibold text-ink">
                       <td className="px-3 py-3">Total Keseluruhan</td>
-                      <td className="px-3 py-3 text-right whitespace-nowrap">
+                      <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                         {totals.totalWorkDays} hari
                       </td>
-                      <td className="px-3 py-3 text-right whitespace-nowrap">
+                      <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                         {idr(totals.totalWage)}
                       </td>
-                      <td className="px-3 py-3 text-right whitespace-nowrap">
+                      <td className="px-3 py-3 text-right whitespace-nowrap tabular-nums">
                         {idr(totals.totalOvertime)}
                       </td>
-                      <td className="px-3 py-3 text-right text-g1 whitespace-nowrap">
+                      <td className="px-3 py-3 text-right text-g1 whitespace-nowrap tabular-nums">
                         {idr(totals.totalAmount)}
                       </td>
                       <td className="px-3 py-3" />
@@ -291,19 +291,19 @@ function PayrollDetailContent() {
                         <h3 className="font-semibold text-ink">{item.worker.name}</h3>
                         {item.worker.phone && <p className="mt-0.5 text-xs text-mute">{item.worker.phone}</p>}
                       </div>
-                      <strong className="shrink-0 text-sm text-g1">{idr(Number(item.totalAmount))}</strong>
+                      <strong className="shrink-0 text-sm text-g1 tabular-nums">{idr(Number(item.totalAmount))}</strong>
                     </div>
                     <dl className="grid grid-cols-2 gap-3 border-t border-line pt-3 text-sm">
-                      <div><dt className="text-xs font-semibold text-mute">Hari kerja</dt><dd className="mt-0.5">{item.totalWorkDays} hari</dd></div>
-                      <div><dt className="text-xs font-semibold text-mute">Upah</dt><dd className="mt-0.5">{idr(Number(item.totalWage))}</dd></div>
-                      <div><dt className="text-xs font-semibold text-mute">Lembur</dt><dd className="mt-0.5">{idr(Number(item.totalOvertime))}</dd></div>
+                      <div><dt className="text-xs font-semibold text-mute">Hari kerja</dt><dd className="mt-0.5 tabular-nums">{item.totalWorkDays} hari</dd></div>
+                      <div><dt className="text-xs font-semibold text-mute">Upah</dt><dd className="mt-0.5 tabular-nums">{idr(Number(item.totalWage))}</dd></div>
+                      <div><dt className="text-xs font-semibold text-mute">Lembur</dt><dd className="mt-0.5 tabular-nums">{idr(Number(item.totalOvertime))}</dd></div>
                       <div><dt className="text-xs font-semibold text-mute">Catatan</dt><dd className="mt-0.5">{item.note ?? "-"}</dd></div>
                     </dl>
                   </li>
                 ))}
                 <li className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface p-4 font-semibold text-ink">
                   <span>Total keseluruhan</span>
-                  <span>{idr(totals.totalAmount)}</span>
+                  <span className="tabular-nums">{idr(totals.totalAmount)}</span>
                 </li>
               </ul>
               </div>
