@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useProjectWorkspace } from "@/components/ProjectWorkspaceShell";
 import { Dialog } from "@/components/Dialog";
+import { confirmDailyExpenses } from "@/features/daily-reports/api";
 import {
   createDailyExpense,
   getExpenses,
@@ -30,6 +31,7 @@ export default function ProjectExpensesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
   const [rows, setRows] = useState<ExpenseDraft[]>([]);
@@ -107,6 +109,20 @@ export default function ProjectExpensesPage() {
     }
   }
 
+  async function handleConfirmExpenses() {
+    if (confirming) return;
+    setConfirming(true);
+    setError("");
+    try {
+      await confirmDailyExpenses(project.id, date);
+      setSuccessMsg(`Pengeluaran ${formatDateId(date)} berhasil dikonfirmasi${expenses.length === 0 ? " sebagai nihil" : ""}.`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Gagal mengonfirmasi pengeluaran");
+    } finally {
+      setConfirming(false);
+    }
+  }
+
   return (
     <section className="rounded-[14px] border border-line bg-white p-5">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
@@ -139,6 +155,16 @@ export default function ProjectExpensesPage() {
           >
             Tambah Pengeluaran
           </button>
+          {project.status !== "COMPLETED" && (
+            <button
+              type="button"
+              onClick={handleConfirmExpenses}
+              disabled={loading || confirming}
+              className="cursor-pointer rounded-[10px] border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {confirming ? "Mengonfirmasi..." : "Konfirmasi Pengeluaran"}
+            </button>
+          )}
         </div>
       </div>
 

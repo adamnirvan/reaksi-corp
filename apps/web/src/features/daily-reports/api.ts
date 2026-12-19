@@ -98,6 +98,16 @@ export const getDailyReportDetail = (projectId: string, date: string) => {
   );
 };
 
+export const confirmDailyAttendance = (projectId: string, date: string) =>
+  api(`/daily-reports/${projectId}/${date}/attendance/confirm`, {
+    method: "PATCH",
+  });
+
+export const confirmDailyExpenses = (projectId: string, date: string) =>
+  api(`/daily-reports/${projectId}/${date}/expenses/confirm`, {
+    method: "PATCH",
+  });
+
 export const generateSevenDayInsight = (
   projectId: string,
   startDate: string,
