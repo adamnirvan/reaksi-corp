@@ -53,6 +53,9 @@ project-includes = [
 ]
 search-path = [".", ".local"]
 
+[tool.pyrefly.errors]
+deprecated = "error"
+
 [tool.ruff]
 line-length = 60
 src = [".", ".local"]
@@ -77,6 +80,7 @@ select = [
   "N",
   "LOG",
   "RUF",
+  "ICN003",
 ]
 
 [tool.ruff.lint.per-file-ignores]
@@ -86,3 +90,43 @@ select = [
 
 [tool.ruff.lint.pep8-naming]
 extend-ignore-names = ["X", "X_*"]
+
+[tool.ruff.lint.flake8-import-conventions]
+banned-from = [
+  "collections",
+  "collections.abc",
+  "contextlib",
+  "dataclasses",
+  "datetime",
+  "decimal",
+  "fastapi",
+  "fastapi.exception_handlers",
+  "fastapi.exceptions",
+  "fastapi.responses",
+  "fastapi.testclient",
+  "fractions",
+  "google.genai",
+  "google.genai.interactions",
+  "hashlib",
+  "io",
+  "itertools",
+  "math",
+  "numpy.typing",
+  "pandera.config",
+  "pathlib",
+  "pydantic",
+  "pydantic_settings",
+  "sklearn.compose",
+  "sklearn.feature_extraction.text",
+  "sklearn.linear_model",
+  "sklearn.metrics",
+  "sklearn.model_selection",
+  "sklearn.pipeline",
+  "sklearn.preprocessing",
+  "sklearn.utils.validation",
+  "skrub",
+  "starlette.exceptions",
+  "string",
+  "tempfile",
+  "typing",
+]

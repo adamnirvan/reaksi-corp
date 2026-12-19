@@ -1,43 +1,43 @@
-from math import isfinite
-from typing import Annotated, Literal
+import math
+import typing
 
 import pydantic
 
 
 def validate_money(value: object) -> int | float:
     if type(value) is int or (
-        type(value) is float and isfinite(value)
+        type(value) is float and math.isfinite(value)
     ):
         return value
     raise ValueError("Amount must be a valid number")
 
 
-NonBlank = Annotated[
+NonBlank = typing.Annotated[
     str,
     pydantic.StringConstraints(
         strip_whitespace=True, min_length=1
     ),
 ]
-Money = Annotated[
+Money = typing.Annotated[
     int | float,
     pydantic.BeforeValidator(validate_money),
     pydantic.WithJsonSchema({"type": "number"}),
 ]
-NonnegativeMoney = Annotated[
+NonnegativeMoney = typing.Annotated[
     Money,
     pydantic.Field(ge=0),
     pydantic.WithJsonSchema(
         {"type": "number", "minimum": 0}
     ),
 ]
-PositiveMoney = Annotated[
+PositiveMoney = typing.Annotated[
     Money,
     pydantic.Field(gt=0),
     pydantic.WithJsonSchema(
         {"type": "number", "exclusiveMinimum": 0}
     ),
 ]
-Day = Annotated[int, pydantic.Field(ge=1)]
+Day = typing.Annotated[int, pydantic.Field(ge=1)]
 
 
 class ContractModel(pydantic.BaseModel):
@@ -47,7 +47,7 @@ class ContractModel(pydantic.BaseModel):
 
 
 class ApiError(ContractModel):
-    code: Literal[
+    code: typing.Literal[
         "INVALID_INPUT",
         "INSUFFICIENT_DATA",
         "MODEL_UNAVAILABLE",

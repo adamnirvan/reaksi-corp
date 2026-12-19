@@ -1,6 +1,6 @@
 import logging
 
-from fastapi import APIRouter
+import fastapi
 
 from common import ErrorResponse
 from insight import schemas
@@ -10,7 +10,7 @@ from insight.genai import ask_genai
 from insight.task import insight_task
 
 logger = logging.getLogger(__name__)
-router = APIRouter(prefix="/v1", tags=["insights"])
+router = fastapi.APIRouter(prefix="/v1", tags=["insights"])
 
 
 @router.post(

@@ -1,8 +1,8 @@
+import collections.abc
+import decimal
 import re
-from collections.abc import Mapping
-from decimal import Decimal
 
-from pydantic import BaseModel
+import pydantic
 
 _word_units = r"persen|ribu|jt|juta|miliar|triliun"
 _number = re.compile(
@@ -44,29 +44,32 @@ _unit_exponents: dict[str, int] = {
 
 
 def field_numbers(
-    data: Mapping[str, object], prefix: str = ""
-) -> dict[str, Decimal]:
-    amounts: dict[str, Decimal] = {}
+    data: collections.abc.Mapping[str, object],
+    prefix: str = "",
+) -> dict[str, decimal.Decimal]:
+    amounts: dict[str, decimal.Decimal] = {}
     for key, value in data.items():
         path = f"{prefix}{key}"
         if isinstance(value, dict):
             amounts.update(field_numbers(value, f"{path}."))
         elif type(value) in (int, float):
-            amounts[path] = Decimal(str(value))
+            amounts[path] = decimal.Decimal(str(value))
     return amounts
 
 
 def numbers_match(
-    text: str, payload: Mapping[str, object]
+    text: str, payload: collections.abc.Mapping[str, object]
 ) -> bool:
     allowed = set(field_numbers(payload).values())
     return _first_rejection(text, allowed) is None
 
 
 def find_mismatch(
-    sections: BaseModel,
-    payload: Mapping[str, object],
-    section_fields: Mapping[str, tuple[str, ...]],
+    sections: pydantic.BaseModel,
+    payload: collections.abc.Mapping[str, object],
+    section_fields: collections.abc.Mapping[
+        str, tuple[str, ...]
+    ],
 ) -> str | None:
     values = field_numbers(payload)
     for section, content in sections.model_dump().items():
@@ -88,7 +91,7 @@ def find_mismatch(
 
 
 def _first_rejection(
-    text: str, allowed: set[Decimal]
+    text: str, allowed: set[decimal.Decimal]
 ) -> str | None:
     if notation := _unsupported_notation.search(text):
         return f"unsupported notation {notation[0]}"
@@ -109,7 +112,9 @@ def _first_rejection(
         exponent = _unit_exponents.get(
             (match["unit"] or "").lower(), 0
         )
-        value = Decimal(f"{sign}{normalized}e{exponent}")
+        value = decimal.Decimal(
+            f"{sign}{normalized}e{exponent}"
+        )
         if value not in allowed:
             return f"unsupported value {shown}"
     return None

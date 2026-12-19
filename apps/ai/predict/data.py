@@ -2,26 +2,26 @@
 
 from __future__ import annotations
 
-from collections import deque
-from datetime import date, timedelta
-from hashlib import sha256
-from io import BytesIO
-from math import isfinite
-from typing import TYPE_CHECKING, cast
+import collections
+import datetime
+import hashlib
+import io
+import math
+import typing
 
 import numpy as np
 import pandas as pd
+import pandera.config
 import pandera.polars as pa
 import polars as pl
-from pandera.config import ValidationDepth, config_context
 
 from predict import config, features, schema
 
-if TYPE_CHECKING:
-    from collections.abc import Iterator
-    from pathlib import Path
+if typing.TYPE_CHECKING:
+    import collections.abc as abc
+    import pathlib
 
-    from numpy.typing import NDArray
+    import numpy.typing as npt
 
 
 def _key() -> pa.Column:
@@ -89,7 +89,7 @@ _schemas = {
 
 
 def _read_extracts(
-    root: Path,
+    root: pathlib.Path,
 ) -> tuple[dict[str, pl.DataFrame], dict[str, str]]:
     tables: dict[str, pl.DataFrame] = {}
     digests: dict[str, str] = {}
@@ -102,20 +102,22 @@ def _read_extracts(
                 continue
             raise
 
-        df = pl.read_csv(BytesIO(buf), infer_schema=False)
+        df = pl.read_csv(
+            io.BytesIO(buf), infer_schema=False
+        )
         cols = [
             pl.col(key).str.to_date("%Y-%m-%d")
             if dtype.type == pl.Date
             else pl.col(key).cast(dtype.type)
             for key, dtype in spec.dtypes.items()
         ]
-        with config_context(
-            validation_depth=ValidationDepth.SCHEMA_AND_DATA
+        with pandera.config.config_context(
+            validation_depth=pandera.config.ValidationDepth.SCHEMA_AND_DATA
         ):
             tables[name] = spec.validate(
                 df.lazy().select(cols), lazy=True
             ).collect()
-        digests[name] = sha256(buf).hexdigest()
+        digests[name] = hashlib.sha256(buf).hexdigest()
 
     bounds = tables["projects"].select(
         pl.col("id").alias("projectId"),
@@ -155,14 +157,18 @@ def _read_extracts(
     return tables, digests
 
 
-type _DayKey = tuple[str, date]
+type _DayKey = tuple[str, datetime.date]
+type _AuditRow = tuple[str, datetime.date, float]
+type _ProjectRow = tuple[
+    str, datetime.date, datetime.date, float
+]
 type _DailyRow = tuple[
-    str, date, float, float, float, list[str]
+    str, datetime.date, float, float, float, list[str]
 ]
 
 
 def _daily_costs(
-    tables: dict[str, pl.DataFrame], through: date
+    tables: dict[str, pl.DataFrame], through: datetime.date
 ) -> dict[_DayKey, tuple[schema.Day, list[str]]]:
     covered = pl.col("date") <= through
     cat = pl.col("category")
@@ -212,6 +218,9 @@ def _daily_costs(
             pl.col("description").drop_nulls(),
         )
     )
+    rows = typing.cast(
+        "abc.Iterator[_DailyRow]", daily.iter_rows()
+    )
     return {
         (key, day): (
             schema.Day(
@@ -222,9 +231,7 @@ def _daily_costs(
             ),
             docs,
         )
-        for key, day, labor, cost, other, docs in cast(
-            "Iterator[_DailyRow]", daily.iter_rows()
-        )
+        for key, day, labor, cost, other, docs in rows
     }
 
 
@@ -242,7 +249,7 @@ def load_train() -> pd.DataFrame:
         ValueError: If coverage is unset or data is invalid.
     """
     through = config.settings.through
-    if through == date.min:
+    if through == datetime.date.min:
         raise ValueError(
             "Set FORECAST_THROUGH before training"
         )
@@ -256,14 +263,14 @@ def load_train() -> pd.DataFrame:
         audit = tbl.select(
             "projectId", "evaluationDate", "cumulativeCost"
         )
-        for key, as_of, cost in cast(
-            "Iterator[tuple[str, date, float]]",
+        for key, as_of, cost in typing.cast(
+            "abc.Iterator[_AuditRow]",
             audit.iter_rows(),
         ):
             reported[key, as_of] = cost
 
     rows: list[schema.Snapshot] = []
-    targets: list[NDArray[np.float64]] = []
+    targets: list[npt.NDArray[np.float64]] = []
     exclusions = dict.fromkeys(
         ("near_close", "exhausted_capital", "unresolved"), 0
     )
@@ -275,19 +282,19 @@ def load_train() -> pd.DataFrame:
             "id", "startDate", "endDate", "initialCapital"
         )
     )
-    for project, start, end, capital in cast(
-        "Iterator[tuple[str, date, date, float]]",
+    for project, start, end, capital in typing.cast(
+        "abc.Iterator[_ProjectRow]",
         projects.iter_rows(),
     ):
         n = (min(end, through) - start).days + 1
         days: list[schema.Day] = []
         windows: list[schema.Snapshot] = []
-        docs: deque[str] = deque(
+        docs: collections.deque[str] = collections.deque(
             maxlen=schema.max_descriptions
         )
         spent = 0.0
         for i in range(1, n + 1):
-            when = start + timedelta(days=i - 1)
+            when = start + datetime.timedelta(days=i - 1)
             entry = daily.get((project, when))
             if entry is None:
                 day = schema.Day(
@@ -298,7 +305,7 @@ def load_train() -> pd.DataFrame:
                 docs.extend(texts)
             days.append(day)
             spent += day.labor + day.material + day.other
-            if not isfinite(spent):
+            if not math.isfinite(spent):
                 raise ValueError("Costs exceed float range")
             cost = reported.get((project, day.date))
             if cost is not None and cost != spent:

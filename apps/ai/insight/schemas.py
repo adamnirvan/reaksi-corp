@@ -1,12 +1,12 @@
-from datetime import date
-from typing import Annotated, Literal
+import datetime
+import typing
 
 import pydantic
 
 import common
 
-type Status = Literal["AMAN", "WASPADA", "BAHAYA"]
-type WarningCode = Literal[
+type Status = typing.Literal["AMAN", "WASPADA", "BAHAYA"]
+type WarningCode = typing.Literal[
     "PROJECTED_OVERBUDGET",
     "NEAR_BUDGET_LIMIT",
     "DAILY_ABOVE_SAFE_LIMIT",
@@ -16,11 +16,11 @@ type WarningCode = Literal[
 
 
 def validate_date(value: str) -> str:
-    date.fromisoformat(value)
+    datetime.date.fromisoformat(value)
     return value
 
 
-IsoDate = Annotated[
+IsoDate = typing.Annotated[
     str,
     pydantic.StringConstraints(
         pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
@@ -28,7 +28,7 @@ IsoDate = Annotated[
     pydantic.AfterValidator(validate_date),
     pydantic.Field(json_schema_extra={"format": "date"}),
 ]
-InsightText = Annotated[
+InsightText = typing.Annotated[
     common.NonBlank,
     pydantic.WithJsonSchema({"type": "string"}),
 ]
@@ -69,7 +69,7 @@ class Period(common.ContractModel):
 
 
 class Analysis(common.ContractModel):
-    ratio: Annotated[
+    ratio: typing.Annotated[
         pydantic.FiniteFloat,
         pydantic.Field(
             ge=0,
@@ -103,7 +103,7 @@ class Analysis(common.ContractModel):
         ),
     )
     modelScore: (
-        Annotated[
+        typing.Annotated[
             pydantic.FiniteFloat,
             pydantic.Field(
                 ge=0,
@@ -216,7 +216,7 @@ class InsightSections(common.ContractModel):
     periodSummary: InsightText
     currentCondition: InsightText
     safeLimit: InsightText
-    recommendations: Annotated[
+    recommendations: typing.Annotated[
         list[InsightText], pydantic.Field(min_length=1)
     ]
 
@@ -228,7 +228,7 @@ class InsightSections(common.ContractModel):
                 self.safeLimit,
                 "Saran:\n"
                 + "\n".join(
-                    f"• {item}"
+                    f"窶｢ {item}"
                     for item in self.recommendations
                 ),
             )
@@ -242,11 +242,14 @@ class PromptExample(common.ContractModel):
 
 
 class InsightResponse(common.ContractModel):
-    source: Literal["LLM", "FALLBACK"] = pydantic.Field(
-        description=(
-            "LLM for a language model answer, FALLBACK for "
-            "a rule-based summary."
-        ),
+    source: typing.Literal["LLM", "FALLBACK"] = (
+        pydantic.Field(
+            description=(
+                "LLM for a language model answer, "
+                "FALLBACK for "
+                "a rule-based summary."
+            ),
+        )
     )
     sections: InsightSections = pydantic.Field(
         description=(

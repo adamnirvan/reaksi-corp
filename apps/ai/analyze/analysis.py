@@ -2,30 +2,30 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from fractions import Fraction
-from typing import Literal
+import dataclasses
+import fractions
+import typing
 
-type AnalysisStatus = Literal[
+type AnalysisStatus = typing.Literal[
     "Aman",
     "Waspada",
     "Bahaya",
     "Belum ada data",
 ]
-type WarningCode = Literal[
+type WarningCode = typing.Literal[
     "PROYEKSI_MENDEKATI_MODAL",
     "PROYEKSI_MELEBIHI_MODAL",
 ]
-type ModelStatus = Literal[
+type ModelStatus = typing.Literal[
     "belum_tersedia",
     "dilewati",
 ]
 
-_WARN_NEAR_THRESHOLD = Fraction(9, 10)
-_WARN_OVER_THRESHOLD = Fraction(1, 1)
+_WARN_NEAR_THRESHOLD = fractions.Fraction(9, 10)
+_WARN_OVER_THRESHOLD = fractions.Fraction(1, 1)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclasses.dataclass(frozen=True, slots=True)
 class AnalysisResult:
     """Rounded deterministic analysis output."""
 
@@ -44,8 +44,8 @@ class AnalysisResult:
     status_model: ModelStatus = "belum_tersedia"
 
 
-def _to_fraction(value: int | float) -> Fraction:
-    return Fraction(value)
+def _to_fraction(value: int | float) -> fractions.Fraction:
+    return fractions.Fraction(value)
 
 
 def calculate_analysis(
@@ -75,12 +75,14 @@ def calculate_analysis(
 
     modal = _to_fraction(modal_awal)
     costs = [_to_fraction(v) for v in totals_berurutan]
-    total_pengeluaran = sum(costs, Fraction(0))
+    total_pengeluaran = sum(costs, fractions.Fraction(0))
     sisa_kas = modal - total_pengeluaran
     sisa_hari = durasi_hari - hari_ke
 
     window = costs[-min(3, hari_ke) :]
-    burn_rate = sum(window, Fraction(0)) / len(window)
+    burn_rate = sum(window, fractions.Fraction(0)) / len(
+        window
+    )
 
     if sisa_hari == 0:
         proyeksi_biaya_akhir = total_pengeluaran
@@ -89,12 +91,12 @@ def calculate_analysis(
         proyeksi_biaya_akhir = (
             total_pengeluaran + burn_rate * sisa_hari
         )
-        safe_cash = max(Fraction(0), sisa_kas)
+        safe_cash = max(fractions.Fraction(0), sisa_kas)
         batas_aman_harian = int(safe_cash // sisa_hari)
 
     rasio_proyeksi = proyeksi_biaya_akhir / modal
     proyeksi_kelebihan = max(
-        Fraction(0),
+        fractions.Fraction(0),
         proyeksi_biaya_akhir - modal,
     )
     overbudget = proyeksi_biaya_akhir > modal

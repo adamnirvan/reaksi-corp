@@ -2,24 +2,21 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal
+import typing
 
 import numpy as np
-from sklearn.compose import ColumnTransformer
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.linear_model import Ridge
-from sklearn.pipeline import Pipeline, make_pipeline
-from sklearn.preprocessing import (
-    FunctionTransformer,
-    StandardScaler,
-)
-from skrub import StringEncoder
+import sklearn.compose
+import sklearn.feature_extraction.text
+import sklearn.linear_model
+import sklearn.pipeline
+import sklearn.preprocessing
+import skrub
 
 from predict import config, features
 
-if TYPE_CHECKING:
+if typing.TYPE_CHECKING:
+    import numpy.typing as npt
     import pandas as pd
-    from numpy.typing import NDArray
 
 _text_components = 4
 min_training_windows = _text_components + 1
@@ -28,11 +25,11 @@ default_ridge_alpha = 1.0
 
 def fit(
     X: pd.DataFrame,
-    y: NDArray[np.float64],
+    y: npt.NDArray[np.float64],
     *,
     seed: int = config.seeds[0],
     ridge_alpha: float = default_ridge_alpha,
-) -> Pipeline:
+) -> sklearn.pipeline.Pipeline:
     """Fit total spending divided by planned daily spend."""
     if len(X) < min_training_windows:
         raise ValueError(
@@ -50,27 +47,33 @@ def fit(
         )
     # Match the encoder's TF-IDF input before fitting SVD.
     ngrams = (3, 4)
-    enc = StringEncoder(
+    enc = skrub.StringEncoder(
         n_components=_text_components,
         analyzer="char_wb",
         ngram_range=ngrams,
         random_state=seed,
     )
-    vectors = TfidfVectorizer(
-        analyzer="char_wb", ngram_range=ngrams
-    ).fit_transform(features.text_documents(X))
+    vectors = (
+        sklearn.feature_extraction.text.TfidfVectorizer(
+            analyzer="char_wb", ngram_range=ngrams
+        ).fit_transform(features.text_documents(X))
+    )
     arr = np.asarray(vectors.todense(), dtype=np.float32)
-    text: Pipeline | Literal["drop"] = "drop"
+    text: (
+        sklearn.pipeline.Pipeline | typing.Literal["drop"]
+    ) = "drop"
     if (arr != arr[0]).any():
-        text = make_pipeline(
-            FunctionTransformer(features.text_documents),
+        text = sklearn.pipeline.make_pipeline(
+            sklearn.preprocessing.FunctionTransformer(
+                features.text_documents
+            ),
             enc,
         )
-    cols = ColumnTransformer(
+    cols = sklearn.compose.ColumnTransformer(
         [
             (
                 "numeric",
-                FunctionTransformer(
+                sklearn.preprocessing.FunctionTransformer(
                     features.numeric_features
                 ),
                 ["snapshot"],
@@ -78,8 +81,10 @@ def fit(
             ("text", text, ["snapshot"]),
         ]
     )
-    model = make_pipeline(
-        cols, StandardScaler(), Ridge(alpha=ridge_alpha)
+    model = sklearn.pipeline.make_pipeline(
+        cols,
+        sklearn.preprocessing.StandardScaler(),
+        sklearn.linear_model.Ridge(alpha=ridge_alpha),
     )
     with np.errstate(over="ignore"):
         scaled = y / rate
@@ -91,8 +96,8 @@ def fit(
 
 
 def predict(
-    model: Pipeline, X: pd.DataFrame
-) -> NDArray[np.float64]:
+    model: sklearn.pipeline.Pipeline, X: pd.DataFrame
+) -> npt.NDArray[np.float64]:
     """Return one nonnegative IDR total per snapshot."""
     rate = features.planned_rates(X)
     if not len(rate):

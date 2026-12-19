@@ -1,31 +1,28 @@
 """Validate forecast snapshots and model manifests."""
 
 import datetime as dt
-from math import isfinite
-from typing import Annotated, Literal, Self
+import math
+import typing
 
-from pydantic import (
-    BaseModel,
-    ConfigDict,
-    Field,
-    StringConstraints,
-    model_validator,
-)
+import pydantic
 
 horizon_days = 3
 cutoff_interval_days = 3
 max_descriptions = 3
 cost_categories = ("labor", "material", "other")
 
-type _Cost = Annotated[
-    float, Field(ge=0, strict=True, allow_inf_nan=False)
+type _Cost = typing.Annotated[
+    float,
+    pydantic.Field(ge=0, strict=True, allow_inf_nan=False),
 ]
 
 
-class Day(BaseModel):
+class Day(pydantic.BaseModel):
     """Record daily expenses in IDR by cost category."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = pydantic.ConfigDict(
+        extra="forbid", frozen=True
+    )
 
     date: dt.date
     labor: _Cost
@@ -33,27 +30,33 @@ class Day(BaseModel):
     other: _Cost
 
 
-class Snapshot(BaseModel):
+class Snapshot(pydantic.BaseModel):
     """Record project history from start through cutoff."""
 
-    model_config = ConfigDict(extra="forbid", frozen=True)
+    model_config = pydantic.ConfigDict(
+        extra="forbid", frozen=True
+    )
 
-    project: Annotated[
-        str, StringConstraints(pattern=r"\S")
+    project: typing.Annotated[
+        str, pydantic.StringConstraints(pattern=r"\S")
     ]
     start: dt.date
     end: dt.date
-    capital: Annotated[
-        float, Field(gt=0, strict=True, allow_inf_nan=False)
+    capital: typing.Annotated[
+        float,
+        pydantic.Field(
+            gt=0, strict=True, allow_inf_nan=False
+        ),
     ]
     cutoff: dt.date
     days: tuple[Day, ...]
-    descriptions: Annotated[
-        tuple[str, ...], Field(max_length=max_descriptions)
+    descriptions: typing.Annotated[
+        tuple[str, ...],
+        pydantic.Field(max_length=max_descriptions),
     ]
 
-    @model_validator(mode="after")
-    def _validate_cutoff(self) -> Self:
+    @pydantic.model_validator(mode="after")
+    def _validate_cutoff(self) -> typing.Self:
         n = (self.cutoff - self.start).days + 1
         if n < 1 or n % cutoff_interval_days:
             raise ValueError("Cutoff must fall on cadence")
@@ -67,7 +70,10 @@ class Snapshot(BaseModel):
                 "History must span start to cutoff"
             )
         spent = self.spent
-        if not isfinite(spent) or spent >= self.capital:
+        if (
+            not math.isfinite(spent)
+            or spent >= self.capital
+        ):
             raise ValueError("Cutoff requires a balance")
         if self.rate <= 0 or self.limit <= 0:
             raise ValueError(
@@ -81,7 +87,7 @@ class Snapshot(BaseModel):
         left = (self.end - self.cutoff).days
         bal = self.capital - self.spent
         total = horizon_days * bal
-        if isfinite(total):
+        if math.isfinite(total):
             return total / left
         return (bal / left) * horizon_days
 
@@ -100,18 +106,23 @@ class Snapshot(BaseModel):
         return spent
 
 
-class Manifest(BaseModel):
+class Manifest(pydantic.BaseModel):
     """Record model identity and alert policy."""
 
-    model_config = ConfigDict(extra="forbid", strict=True)
+    model_config = pydantic.ConfigDict(
+        extra="forbid", strict=True
+    )
 
-    schema_version: Literal[3]
-    version: Annotated[
-        str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
+    schema_version: typing.Literal[3]
+    version: typing.Annotated[
+        str,
+        pydantic.Field(
+            pattern=r"^[A-Za-z0-9][A-Za-z0-9._+-]*$"
+        ),
     ]
-    model_sha256: Annotated[
-        str, Field(pattern=r"^[a-f0-9]{64}$")
+    model_sha256: typing.Annotated[
+        str, pydantic.Field(pattern=r"^[a-f0-9]{64}$")
     ]
-    policy: Literal["forecast > allocation"] = (
+    policy: typing.Literal["forecast > allocation"] = (
         "forecast > allocation"
     )

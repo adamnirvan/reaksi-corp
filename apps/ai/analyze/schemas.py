@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Self
+import typing
 
-from pydantic import Field, model_validator
+import pydantic
 
 from analyze.analysis import (  # noqa: TC001
     AnalysisStatus,
@@ -29,8 +29,8 @@ class DailyCostItem(ContractModel):
     material: NonnegativeMoney | None = None
     total: NonnegativeMoney | None = None
 
-    @model_validator(mode="after")
-    def _validate_amounts(self) -> Self:
+    @pydantic.model_validator(mode="after")
+    def _validate_amounts(self) -> typing.Self:
         parts = (self.upah, self.lembur, self.material)
         has_parts = any(p is not None for p in parts)
         if not has_parts and self.total is None:
@@ -66,11 +66,11 @@ class AnalyzeRequest(ContractModel):
     project_id: NonBlank
     modal_awal: PositiveMoney
     durasi_hari: Day
-    hari_ke: int = Field(ge=0)
+    hari_ke: int = pydantic.Field(ge=0)
     biaya_harian: list[DailyCostItem]
 
-    @model_validator(mode="after")
-    def _validate_history(self) -> Self:
+    @pydantic.model_validator(mode="after")
+    def _validate_history(self) -> typing.Self:
         if self.hari_ke > self.durasi_hari:
             raise ValueError(
                 "hari_ke cannot exceed durasi_hari"

@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import typing
 
-from starlette.exceptions import HTTPException
+import starlette.exceptions
 
-if TYPE_CHECKING:
+if typing.TYPE_CHECKING:
     from starlette import types
 
 max_request_body_bytes = 16 * 1024
@@ -33,7 +33,7 @@ class RequestBodyLimit:
                 return message
             received_bytes += len(message.get("body", b""))
             if received_bytes > max_request_body_bytes:
-                raise HTTPException(
+                raise starlette.exceptions.HTTPException(
                     status_code=413,
                     detail="Request body is too large",
                 )

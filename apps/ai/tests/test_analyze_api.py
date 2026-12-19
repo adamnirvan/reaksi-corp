@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+import fastapi.testclient as testclient
 import pytest
-from fastapi.testclient import TestClient
 
 import main
 from analyze.analysis import calculate_analysis
@@ -99,7 +99,7 @@ def test_proposal_example_api() -> None:
             {"hari": 10, "total": 4_200_000},
         ],
     }
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.post("/v1/analyze", json=payload)
     assert res.status_code == 200
     assert res.json() == {
@@ -196,7 +196,7 @@ def test_empty_history_day_zero() -> None:
         "hari_ke": 0,
         "biaya_harian": [],
     }
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.post("/v1/analyze", json=payload)
     assert res.status_code == 200
     assert res.json() == {
@@ -257,7 +257,7 @@ def test_unordered_days_and_breakdown() -> None:
             {"hari": 1, "total": 1_000_000},
         ],
     }
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.post("/v1/analyze", json=payload)
     assert res.status_code == 200
     body = res.json()
@@ -343,7 +343,7 @@ def test_invalid_inputs_return_422(
     payload: dict[str, object],
 ) -> None:
     """Invalid requests return 422 INVALID_INPUT."""
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.post("/v1/analyze", json=payload)
     assert res.status_code == 422
     assert res.json()["error"]["code"] == "INVALID_INPUT"

@@ -2,17 +2,17 @@ from __future__ import annotations
 
 import asyncio
 import math
-from typing import TYPE_CHECKING, cast
+import typing
 
+import pydantic
 from google import genai
-from pydantic import ValidationError
 
 from insight import config
 from insight.errors import GenaiError
 from insight.numbers import find_mismatch
 
-if TYPE_CHECKING:
-    from google.genai.interactions import Model
+if typing.TYPE_CHECKING:
+    import google.genai.interactions as interactions
 
     from insight import schemas
     from insight.task import GenaiTask
@@ -48,27 +48,29 @@ async def _call_api(
                 http_options=config.http_options,
             ) as sdk:
                 async with sdk.aio as client:
-                    interaction = await (
-                        client.interactions.create(
-                            model=cast("Model", model),
-                            input=body,
-                            system_instruction=(
-                                task.system_prompt
+                    api = client.interactions
+                    interaction = await api.create(
+                        model=typing.cast(
+                            "interactions.Model",
+                            model,
+                        ),
+                        input=body,
+                        system_instruction=(
+                            task.system_prompt
+                        ),
+                        response_format={
+                            "type": "text",
+                            "mime_type": (
+                                "application/json"
                             ),
-                            response_format={
-                                "type": "text",
-                                "mime_type": (
-                                    "application/json"
-                                ),
-                                "schema": schema,
-                            },
-                            generation_config={
-                                "max_output_tokens": (
-                                    config.max_output_tokens
-                                ),
-                            },
-                            store=False,
-                        )
+                            "schema": schema,
+                        },
+                        generation_config={
+                            "max_output_tokens": (
+                                config.max_output_tokens
+                            ),
+                        },
+                        store=False,
                     )
     except Exception as error:
         raise GenaiError(
@@ -113,7 +115,7 @@ async def ask_genai(
                         output_text
                     )
                 )
-            except ValidationError as error:
+            except pydantic.ValidationError as error:
                 raise GenaiError(
                     "Failed to parse answer: "
                     f"{error_label(error)}"

@@ -1,23 +1,25 @@
+import collections.abc
+import dataclasses
 import json
-from collections.abc import Mapping
-from dataclasses import dataclass
-from pathlib import Path
-from string import Template
+import pathlib
+import string
 
-from pydantic import TypeAdapter
+import pydantic
 
 from insight import schemas
 from insight.wording import warnings
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class GenaiTask:
     sections: type[schemas.InsightSections]
     system_prompt: str
-    section_fields: Mapping[str, tuple[str, ...]]
+    section_fields: collections.abc.Mapping[
+        str, tuple[str, ...]
+    ]
 
 
-prompt_dir = Path(__file__).with_name("prompts")
+prompt_dir = pathlib.Path(__file__).with_name("prompts")
 section_fields: dict[str, tuple[str, ...]] = {
     "periodSummary": (
         "period.total",
@@ -46,14 +48,14 @@ section_fields: dict[str, tuple[str, ...]] = {
         "remainingCash",
     ),
 }
-examples = TypeAdapter(
+examples = pydantic.TypeAdapter(
     list[schemas.PromptExample]
 ).validate_json(
     (prompt_dir / "examples.json").read_text(
         encoding="utf-8"
     )
 )
-system_prompt = Template(
+system_prompt = string.Template(
     (prompt_dir / "template.txt").read_text(
         encoding="utf-8"
     )

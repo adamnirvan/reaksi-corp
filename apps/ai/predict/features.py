@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING
+import typing
 
 import numpy as np
 import pandas as pd
 
 from predict import schema
 
-if TYPE_CHECKING:
-    from numpy.typing import NDArray
+if typing.TYPE_CHECKING:
+    import numpy.typing as npt
 
 target = "target"
 _week_days = 7
@@ -25,7 +25,7 @@ _material_terms = re.compile(
 
 def lead_features(
     row: schema.Snapshot,
-) -> NDArray[np.float64]:
+) -> npt.NDArray[np.float64]:
     """Calculate numeric features for each lead day.
 
     Scale costs by planned daily spend.
@@ -93,7 +93,7 @@ def snapshots(X: pd.DataFrame) -> list[schema.Snapshot]:
 
 def numeric_features(
     X: pd.DataFrame,
-) -> NDArray[np.float64]:
+) -> npt.NDArray[np.float64]:
     """Flatten lead features into one row per snapshot."""
     return np.stack(
         [lead_features(row).ravel() for row in snapshots(X)]
@@ -115,7 +115,9 @@ def text_documents(X: pd.DataFrame) -> pd.Series[str]:
     )
 
 
-def planned_rates(X: pd.DataFrame) -> NDArray[np.float64]:
+def planned_rates(
+    X: pd.DataFrame,
+) -> npt.NDArray[np.float64]:
     """Return positive finite planned daily costs in IDR."""
     rate = np.asarray(
         [row.rate for row in snapshots(X)], dtype=np.float64

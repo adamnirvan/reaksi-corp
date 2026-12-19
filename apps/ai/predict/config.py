@@ -1,29 +1,30 @@
 """Configure extract coverage and output paths."""
 
-from datetime import date
-from pathlib import Path
+import datetime
+import pathlib
 
-from pydantic_settings import (
-    BaseSettings,
-    SettingsConfigDict,
-)
+import pydantic_settings
 
 seeds = (1, 2)
 model_file = "forecast.skops"
 manifest_file = "manifest.json"
 
 
-class Settings(BaseSettings):
+class Settings(pydantic_settings.BaseSettings):
     """Read paths and coverage from environment or .env."""
 
-    model_config = SettingsConfigDict(
+    model_config = pydantic_settings.SettingsConfigDict(
         env_prefix="FORECAST_",
         env_file=".env",
         extra="ignore",
     )
-    data_dir: Path = Path(".local/forecast-data")
-    through: date = date.min
-    models_dir: Path = Path("models/forecast")
+    data_dir: pathlib.Path = pathlib.Path(
+        ".local/forecast-data"
+    )
+    through: datetime.date = datetime.date.min
+    models_dir: pathlib.Path = pathlib.Path(
+        "models/forecast"
+    )
     version: str = "3"
 
 

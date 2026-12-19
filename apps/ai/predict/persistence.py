@@ -1,20 +1,17 @@
 """Save and verify the versioned forecast pipeline."""
 
-from hashlib import sha256
-from pathlib import Path
-from tempfile import TemporaryDirectory
+import hashlib
+import pathlib
+import tempfile
 
+import pydantic
+import sklearn.compose
+import sklearn.linear_model
+import sklearn.pipeline
+import sklearn.preprocessing
+import sklearn.utils.validation
 import skops.io as sio
-from pydantic import ValidationError
-from sklearn.compose import ColumnTransformer
-from sklearn.linear_model import Ridge
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import (
-    FunctionTransformer,
-    StandardScaler,
-)
-from sklearn.utils.validation import check_is_fitted
-from skrub import StringEncoder
+import skrub
 
 from predict import config, features, schema
 
@@ -26,9 +23,11 @@ _trusted_types = (
 )
 
 
-def _validate_model(model: object) -> Pipeline:
+def _validate_model(
+    model: object,
+) -> sklearn.pipeline.Pipeline:
     if (
-        not isinstance(model, Pipeline)
+        not isinstance(model, sklearn.pipeline.Pipeline)
         or len(model.steps) != 3
     ):
         raise TypeError(
@@ -36,16 +35,26 @@ def _validate_model(model: object) -> Pipeline:
         )
     (_, cols), (_, scale), (_, est) = model.steps
     if (
-        not isinstance(cols, ColumnTransformer)
-        or not isinstance(scale, StandardScaler)
-        or not isinstance(est, Ridge)
+        not isinstance(
+            cols, sklearn.compose.ColumnTransformer
+        )
+        or not isinstance(
+            scale, sklearn.preprocessing.StandardScaler
+        )
+        or not isinstance(est, sklearn.linear_model.Ridge)
     ):
         raise TypeError(
             "Expected column transforms, scaling and Ridge"
         )
-    check_is_fitted(cols, "transformers_")
-    check_is_fitted(scale, "n_features_in_")
-    check_is_fitted(est, ("coef_", "n_features_in_"))
+    sklearn.utils.validation.check_is_fitted(
+        cols, "transformers_"
+    )
+    sklearn.utils.validation.check_is_fitted(
+        scale, "n_features_in_"
+    )
+    sklearn.utils.validation.check_is_fitted(
+        est, ("coef_", "n_features_in_")
+    )
     if [name for name, _, _ in cols.transformers_] != [
         "numeric",
         "text",
@@ -57,7 +66,9 @@ def _validate_model(model: object) -> Pipeline:
         cols.transformers_
     )
     if (
-        not isinstance(num, FunctionTransformer)
+        not isinstance(
+            num, sklearn.preprocessing.FunctionTransformer
+        )
         or vars(num).get("func")
         is not features.numeric_features
         or num_cols != ["snapshot"]
@@ -66,7 +77,7 @@ def _validate_model(model: object) -> Pipeline:
         raise TypeError("Unexpected snapshot transforms")
     if txt != "drop":
         if (
-            not isinstance(txt, Pipeline)
+            not isinstance(txt, sklearn.pipeline.Pipeline)
             or len(txt.steps) != 2
         ):
             raise TypeError(
@@ -74,15 +85,20 @@ def _validate_model(model: object) -> Pipeline:
             )
         (_, docs), (_, enc) = txt.steps
         if (
-            not isinstance(docs, FunctionTransformer)
+            not isinstance(
+                docs,
+                sklearn.preprocessing.FunctionTransformer,
+            )
             or vars(docs).get("func")
             is not features.text_documents
-            or not isinstance(enc, StringEncoder)
+            or not isinstance(enc, skrub.StringEncoder)
         ):
             raise TypeError(
                 "Expected material document encoding"
             )
-        check_is_fitted(enc, "n_components_")
+        sklearn.utils.validation.check_is_fitted(
+            enc, "n_components_"
+        )
     if (
         est.coef_.shape != (scale.n_features_in_,)
         or est.n_features_in_ != scale.n_features_in_
@@ -93,7 +109,7 @@ def _validate_model(model: object) -> Pipeline:
     return model
 
 
-def save(model: Pipeline) -> None:
+def save(model: sklearn.pipeline.Pipeline) -> None:
     """Save the fitted pipeline and its manifest."""
     model = _validate_model(model)
     version = config.settings.version
@@ -109,12 +125,12 @@ def save(model: Pipeline) -> None:
     manifest = schema.Manifest(
         schema_version=3,
         version=version,
-        model_sha256=sha256(blob).hexdigest(),
+        model_sha256=hashlib.sha256(blob).hexdigest(),
     )
     dst = config.settings.models_dir
     dst.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=dst) as name:
-        stage = Path(name)
+    with tempfile.TemporaryDirectory(dir=dst) as name:
+        stage = pathlib.Path(name)
         model_path = stage / config.model_file
         manifest_path = stage / config.manifest_file
         model_path.write_bytes(blob)
@@ -126,20 +142,23 @@ def save(model: Pipeline) -> None:
         manifest_path.replace(dst / config.manifest_file)
 
 
-def load() -> Pipeline:
+def load() -> sklearn.pipeline.Pipeline:
     """Verify and load the fitted forecast pipeline."""
     src = config.settings.models_dir
     try:
         manifest = schema.Manifest.model_validate_json(
             (src / config.manifest_file).read_bytes()
         )
-    except ValidationError:
+    except pydantic.ValidationError:
         raise ValueError(
             "Invalid or incompatible manifest. "
             "Train a schema version 3 bundle."
         ) from None
     blob = (src / config.model_file).read_bytes()
-    if sha256(blob).hexdigest() != manifest.model_sha256:
+    if (
+        hashlib.sha256(blob).hexdigest()
+        != manifest.model_sha256
+    ):
         raise ValueError(
             "Model digest differs from manifest"
         )

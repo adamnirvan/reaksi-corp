@@ -1,8 +1,8 @@
+import dataclasses
 import os
-from dataclasses import dataclass, field
-from typing import Self
+import typing
 
-from google.genai import types
+import google.genai.types
 
 from insight.errors import GenaiError
 
@@ -13,19 +13,21 @@ max_output_tokens = 2048
 fallback_status_codes: frozenset[int] = frozenset(
     {404, 429, 500, 502, 503, 529}
 )
-http_options = types.HttpOptions(
+http_options = google.genai.types.HttpOptions(
     timeout=min_server_deadline_ms,
-    retry_options=types.HttpRetryOptions(attempts=1),
+    retry_options=google.genai.types.HttpRetryOptions(
+        attempts=1
+    ),
 )
 
 
-@dataclass(frozen=True, slots=True)
+@dataclasses.dataclass(frozen=True, slots=True)
 class GenaiSettings:
-    api_key: str = field(repr=False)
+    api_key: str = dataclasses.field(repr=False)
     models: tuple[str, ...]
 
     @classmethod
-    def from_env(cls) -> Self:
+    def from_env(cls) -> typing.Self:
         api_key = os.getenv("GEMINI_API_KEY", "").strip()
         names = os.getenv("GEMINI_MODELS", "").split(",")
         models = tuple(

@@ -5,16 +5,16 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-from typing import TYPE_CHECKING
+import typing
 
+import fastapi.testclient as testclient
 import pytest
-from fastapi.testclient import TestClient
 
 import main
 from predict import config, service
 
-if TYPE_CHECKING:
-    from pathlib import Path
+if typing.TYPE_CHECKING:
+    import pathlib
 
 _BASE_PAYLOAD: dict[str, object] = {
     "project": "P",
@@ -48,7 +48,7 @@ _BASE_PAYLOAD: dict[str, object] = {
 
 def test_health_ready() -> None:
     """Health reports ready when model bundle is valid."""
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.get("/health")
     assert res.status_code == 200
     assert res.json() == {
@@ -69,7 +69,7 @@ def test_forecast_matches_cli() -> None:
     )
     cli_row = json.loads(proc.stdout)[0]
 
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.post(
             "/v1/forecast",
             json=_BASE_PAYLOAD,
@@ -102,7 +102,7 @@ def test_forecast_equal_limit_has_no_alert(
         "predict.router.predict_snapshot",
         _equal_predict,
     )
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.post(
             "/v1/forecast",
             json=_BASE_PAYLOAD,
@@ -164,7 +164,7 @@ def test_forecast_rejects_invalid_snapshots(
 ) -> None:
     """Invalid snapshot rules return 422 INVALID_INPUT."""
     payload = {**_BASE_PAYLOAD, **override}
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.post("/v1/forecast", json=payload)
     assert res.status_code == 422
     assert res.json()["error"]["code"] == "INVALID_INPUT"
@@ -174,14 +174,14 @@ def test_forecast_rejects_oversized_body() -> None:
     """Payloads larger than 16 KiB return 413."""
     big_project = "P" * (17 * 1024)
     payload = {**_BASE_PAYLOAD, "project": big_project}
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.post("/v1/forecast", json=payload)
     assert res.status_code == 413
     assert res.json()["error"]["code"] == "INVALID_INPUT"
 
 
 def test_missing_model_returns_503_and_keeps_insights(
-    tmp_path: Path,
+    tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Missing model fails forecast with 503 safely."""
@@ -190,7 +190,7 @@ def test_missing_model_returns_503_and_keeps_insights(
         "models_dir",
         tmp_path / "missing",
     )
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         health = client.get("/health")
         assert health.status_code == 200
         assert health.json() == {
@@ -241,7 +241,7 @@ def test_missing_model_returns_503_and_keeps_insights(
 
 
 def test_corrupted_model_returns_503(
-    tmp_path: Path,
+    tmp_path: pathlib.Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Corrupted model digest fails with 503 safely."""
@@ -262,7 +262,7 @@ def test_corrupted_model_returns_503(
         "models_dir",
         tmp_path,
     )
-    with TestClient(main.app) as client:
+    with testclient.TestClient(main.app) as client:
         res = client.post(
             "/v1/forecast",
             json=_BASE_PAYLOAD,

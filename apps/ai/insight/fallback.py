@@ -1,4 +1,4 @@
-from decimal import Decimal
+import decimal
 
 from common import Money
 from insight import schemas, wording
@@ -6,7 +6,7 @@ from insight import schemas, wording
 
 def rupiah(value: Money) -> str:
     whole, _, fraction = format(
-        Decimal(str(value)), ",f"
+        decimal.Decimal(str(value)), ",f"
     ).partition(".")
     fraction = fraction.rstrip("0")
     amount = whole.replace(",", ".")

@@ -2,25 +2,25 @@
 
 from __future__ import annotations
 
+import dataclasses
 import logging
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+import typing
 
 import pandas as pd
 
 from predict import config, persistence, pipelines, schema
 
-if TYPE_CHECKING:
-    from sklearn.pipeline import Pipeline
+if typing.TYPE_CHECKING:
+    import sklearn.pipeline
 
 logger = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True, slots=True)
+@dataclasses.dataclass(frozen=True, slots=True)
 class ForecastState:
     """Hold the loaded model bundle or load failure."""
 
-    model: Pipeline | None
+    model: sklearn.pipeline.Pipeline | None
     version: str | None
     error: str | None = None
 

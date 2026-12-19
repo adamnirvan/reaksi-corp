@@ -1,12 +1,13 @@
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-from typing import Literal
+import collections.abc
+import contextlib
+import typing
 
 import fastapi
-from fastapi import exception_handlers, responses
-from fastapi.exceptions import RequestValidationError
+import fastapi.exception_handlers as exception_handlers
+import fastapi.exceptions
+import fastapi.responses
+import starlette.exceptions
 from scalar_fastapi import get_scalar_api_reference
-from starlette.exceptions import HTTPException
 
 import common
 from analyze.router import router as analyze_router
@@ -18,10 +19,10 @@ from predict.service import (
 )
 
 
-@asynccontextmanager
+@contextlib.asynccontextmanager
 async def lifespan(
     app: fastapi.FastAPI,
-) -> AsyncIterator[None]:
+) -> collections.abc.AsyncGenerator[None]:
     """Load the forecast model once at startup."""
     app.state.forecast_state = load_forecast_state()
     yield
@@ -40,13 +41,13 @@ app.include_router(analyze_router)
 
 
 class HealthResponse(common.ContractModel):
-    status: Literal["ok"]
-    forecast_model: Literal["ready", "unavailable"]
+    status: typing.Literal["ok"]
+    forecast_model: typing.Literal["ready", "unavailable"]
 
 
 def invalid_input_response(
     message: str, field: str, *, status_code: int = 422
-) -> responses.JSONResponse:
+) -> fastapi.responses.JSONResponse:
     body = common.ErrorResponse(
         error=common.ApiError(
             code="INVALID_INPUT",
@@ -54,16 +55,19 @@ def invalid_input_response(
             field=field,
         )
     )
-    return responses.JSONResponse(
+    return fastapi.responses.JSONResponse(
         status_code=status_code,
         content=body.model_dump(),
     )
 
 
-@app.exception_handler(RequestValidationError)
+@app.exception_handler(
+    fastapi.exceptions.RequestValidationError
+)
 async def invalid_input(
-    _: fastapi.Request, exc: RequestValidationError
-) -> responses.JSONResponse:
+    _: fastapi.Request,
+    exc: fastapi.exceptions.RequestValidationError,
+) -> fastapi.responses.JSONResponse:
     err = exc.errors()[0]
     if err["type"] == "json_invalid":
         return invalid_input_response(err["msg"], "body")
@@ -79,10 +83,11 @@ async def invalid_input(
     )
 
 
-@app.exception_handler(HTTPException)
+@app.exception_handler(starlette.exceptions.HTTPException)
 async def unreadable_body(
-    req: fastapi.Request, exc: HTTPException
-) -> responses.Response:
+    req: fastapi.Request,
+    exc: starlette.exceptions.HTTPException,
+) -> fastapi.responses.Response:
     if exc.status_code == 400:
         return invalid_input_response(exc.detail, "body")
     if exc.status_code == 413:
@@ -108,7 +113,7 @@ async def health(req: fastapi.Request) -> HealthResponse:
         "forecast_state",
         None,
     )
-    model_status: Literal["ready", "unavailable"] = (
+    model_status: typing.Literal["ready", "unavailable"] = (
         "ready"
         if state is not None and state.ready
         else "unavailable"
@@ -120,7 +125,7 @@ async def health(req: fastapi.Request) -> HealthResponse:
 
 
 @app.get("/scdocs/", include_in_schema=False)
-async def docs() -> responses.HTMLResponse:
+async def docs() -> fastapi.responses.HTMLResponse:
     return get_scalar_api_reference(
         openapi_url=app.openapi_url,
         title=app.title,

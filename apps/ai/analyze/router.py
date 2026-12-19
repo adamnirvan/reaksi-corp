@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter
+import fastapi
 
 from analyze.analysis import calculate_analysis
 from analyze.schemas import (
@@ -11,7 +11,7 @@ from analyze.schemas import (
 )
 from common import ErrorResponse
 
-router = APIRouter(prefix="/v1", tags=["analyze"])
+router = fastapi.APIRouter(prefix="/v1", tags=["analyze"])
 
 
 @router.post(

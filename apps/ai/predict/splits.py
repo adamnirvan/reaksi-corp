@@ -2,21 +2,21 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from itertools import groupby
-from typing import TYPE_CHECKING
+import dataclasses
+import itertools
+import typing
 
-from sklearn.model_selection import GroupKFold
+import sklearn.model_selection
 
 from predict import schema
 
-if TYPE_CHECKING:
-    from collections.abc import Iterable, Sequence
+if typing.TYPE_CHECKING:
+    import collections.abc
 
 _inner_groups = 3
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Fold:
     """Store row positions for one held-out month."""
 
@@ -26,9 +26,12 @@ class Fold:
 
 
 def _monthly(
-    rows: Sequence[schema.Snapshot],
-    partitions: Iterable[
-        tuple[Iterable[int], Iterable[int]]
+    rows: collections.abc.Sequence[schema.Snapshot],
+    partitions: collections.abc.Iterable[
+        tuple[
+            collections.abc.Iterable[int],
+            collections.abc.Iterable[int],
+        ]
     ],
 ) -> list[Fold]:
     folds: list[Fold] = []
@@ -57,7 +60,7 @@ def _monthly(
             )
         seen.update(te)
 
-        for _, block in groupby(
+        for _, block in itertools.groupby(
             sorted(te, key=month),
             month,
         ):
@@ -79,7 +82,7 @@ def _monthly(
 
 
 def inner_folds(
-    rows: Sequence[schema.Snapshot],
+    rows: collections.abc.Sequence[schema.Snapshot],
     seed: int,
 ) -> list[Fold]:
     """Hold out shuffled groups within development."""
@@ -90,5 +93,7 @@ def inner_folds(
         "shuffle": True,
         "random_state": seed,
     }
-    cv = GroupKFold(_inner_groups, **cfg)
+    cv = sklearn.model_selection.GroupKFold(
+        _inner_groups, **cfg
+    )
     return _monthly(rows, cv.split(groups, groups=groups))

@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import datetime as dt  # noqa: TC003
-from typing import Annotated
+import typing
 
-from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
-from pydantic import Field
+import fastapi
+import fastapi.responses
+import pydantic
 
 from common import ContractModel, ErrorResponse
 from predict.schema import Snapshot  # noqa: TC001
@@ -16,7 +16,7 @@ from predict.service import (
     predict_snapshot,
 )
 
-router = APIRouter(prefix="/v1", tags=["forecast"])
+router = fastapi.APIRouter(prefix="/v1", tags=["forecast"])
 
 
 class ForecastResponse(ContractModel):
@@ -24,15 +24,15 @@ class ForecastResponse(ContractModel):
 
     project: str
     cutoff: dt.date
-    forecast: Annotated[float, Field(ge=0)]
-    limit: Annotated[float, Field(gt=0)]
+    forecast: typing.Annotated[float, pydantic.Field(ge=0)]
+    limit: typing.Annotated[float, pydantic.Field(gt=0)]
     alert: bool
     version: str
 
 
 def _model_unavailable_response(
     message: str,
-) -> JSONResponse:
+) -> fastapi.responses.JSONResponse:
     body = ErrorResponse.model_validate(
         {
             "error": {
@@ -42,7 +42,7 @@ def _model_unavailable_response(
             }
         }
     )
-    return JSONResponse(
+    return fastapi.responses.JSONResponse(
         status_code=503,
         content=body.model_dump(),
     )
@@ -88,9 +88,9 @@ def _model_unavailable_response(
     },
 )
 async def forecast(
-    request: Request,
+    request: fastapi.Request,
     payload: Snapshot,
-) -> ForecastResponse | JSONResponse:
+) -> ForecastResponse | fastapi.responses.JSONResponse:
     """Serve one three-day spending forecast."""
     state: ForecastState | None = getattr(
         request.app.state,

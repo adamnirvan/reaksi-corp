@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import TYPE_CHECKING
+import dataclasses
+import typing
 
 import numpy as np
 import optuna
+import sklearn.metrics
 import skrub
-from sklearn.metrics import average_precision_score
 
 from predict import (
     config,
@@ -18,10 +18,10 @@ from predict import (
     splits,
 )
 
-if TYPE_CHECKING:
+if typing.TYPE_CHECKING:
+    import numpy.typing as npt
     import pandas as pd
-    from numpy.typing import NDArray
-    from sklearn.pipeline import Pipeline
+    import sklearn.pipeline as pipeline
 
 _alpha = skrub.choose_float(
     0.01, 100.0, log=True, name="ridge_alpha"
@@ -29,7 +29,7 @@ _alpha = skrub.choose_float(
 _n_trials = 12  # chosen in README.md
 
 
-@dataclass(frozen=True)
+@dataclasses.dataclass(frozen=True)
 class Selection:
     """Record selected settings, trials, and exclusions."""
 
@@ -40,9 +40,9 @@ class Selection:
 
 
 def total_costs(
-    y: NDArray[np.float64],
+    y: npt.NDArray[np.float64],
     n: int,
-) -> NDArray[np.float64]:
+) -> npt.NDArray[np.float64]:
     """Validate daily costs and sum each forecast window.
 
     Args:
@@ -74,7 +74,7 @@ def total_costs(
 
 def select(
     X: pd.DataFrame,
-    y: NDArray[np.float64],
+    y: npt.NDArray[np.float64],
     *,
     seed: int = config.seeds[0],
 ) -> Selection:
@@ -130,7 +130,7 @@ def select(
 
     def fit(
         split: list[list[int]], ridge_alpha: float
-    ) -> list[Pipeline]:
+    ) -> list[pipeline.Pipeline]:
         return [
             pipelines.fit(
                 X.iloc[tr],
@@ -142,9 +142,9 @@ def select(
         ]
 
     def predict(
-        fits: list[Pipeline],
+        fits: list[pipeline.Pipeline],
         split: list[list[int]],
-    ) -> NDArray[np.float64]:
+    ) -> npt.NDArray[np.float64]:
         return np.concatenate(
             [
                 pipelines.predict(model, X.iloc[te])
@@ -157,9 +157,11 @@ def select(
     def score(
         est: skrub.SkrubLearner, split: list[list[int]]
     ) -> float:
-        pred: NDArray[np.float64] = est.transform(split)
+        pred: npt.NDArray[np.float64] = est.transform(split)
         return float(
-            average_precision_score(labels, pred / limit)
+            sklearn.metrics.average_precision_score(
+                labels, pred / limit
+            )
         )
 
     train = [list(f.train) for f in eligible]

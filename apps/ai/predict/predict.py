@@ -4,18 +4,18 @@ import json
 import sys
 
 import pandas as pd
-from pydantic import TypeAdapter, ValidationError
+import pydantic
 
 from predict import persistence, pipelines, schema
 
-adapter: TypeAdapter[list[schema.Snapshot]] = TypeAdapter(
-    list[schema.Snapshot]
+adapter: pydantic.TypeAdapter[list[schema.Snapshot]] = (
+    pydantic.TypeAdapter(list[schema.Snapshot])
 )
 try:
     rows = adapter.validate_json(
         sys.stdin.buffer.read(), strict=True
     )
-except ValidationError as err:
+except pydantic.ValidationError as err:
     issues = []
     for issue in err.errors(
         include_input=False, include_url=False
