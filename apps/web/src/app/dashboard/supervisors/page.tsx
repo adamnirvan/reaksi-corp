@@ -5,9 +5,10 @@ import { DirectorGuard } from "@/components/RoleShell";
 import { Dialog } from "@/components/Dialog";
 import { getSupervisors, type SupervisorOption } from "@/features/projects/api";
 import { createSupervisor } from "@/features/operations/api";
+import { IconPlus } from "@/components/Icons";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3";
+  "rounded-[10px] border border-line bg-card px-3 py-2 text-sm font-normal text-ink shadow-xs transition focus:border-g3";
 
 function SupervisorsManagementContent() {
   const [supervisors, setSupervisors] = useState<SupervisorOption[]>([]);
@@ -94,9 +95,10 @@ function SupervisorsManagementContent() {
             setModalError("");
             setShowAdd(true);
           }}
-          className="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink hover:bg-brand-dark"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] bg-brand px-4 py-2.5 text-sm font-semibold text-action-ink shadow-xs transition hover:bg-brand-dark"
         >
-          + Tambah Supervisor
+          <IconPlus className="h-4 w-4" />
+          <span>Tambah Supervisor</span>
         </button>
       </header>
 
@@ -118,7 +120,7 @@ function SupervisorsManagementContent() {
         </div>
       )}
 
-      <section className="rounded-[14px] border border-line bg-white p-5">
+      <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs">
         {loading ? (
           <p className="py-10 text-center text-sm text-mute">
             Memuat daftar supervisor...
@@ -132,14 +134,14 @@ function SupervisorsManagementContent() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="text-left text-mute">
+                <tr className="bg-surface/80 text-left text-xs font-semibold uppercase tracking-wide text-mute">
                   <th className="border-b border-line px-3 py-3">Nama</th>
                   <th className="border-b border-line px-3 py-3">Email</th>
                 </tr>
               </thead>
               <tbody>
                 {supervisors.map((s) => (
-                  <tr key={s.id} className="hover:bg-gsoft/40">
+                  <tr key={s.id} className="transition hover:bg-surface/70">
                     <td className="border-b border-line px-3 py-3.5 font-semibold text-ink">
                       {s.name}
                     </td>
@@ -171,7 +173,7 @@ function SupervisorsManagementContent() {
         >
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg"
+            className="w-full max-w-md rounded-[14px] border border-line bg-card p-6 shadow-xl"
           >
             <h2 id="add-supervisor-title" className="font-display text-xl font-semibold">
               Tambah Supervisor

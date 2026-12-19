@@ -72,7 +72,7 @@ export default function ProjectReportsPage() {
 
   return (
     <div className="grid gap-6">
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-line bg-white p-5">
+      <section className="flex flex-wrap items-center justify-between gap-4 rounded-[14px] border border-line bg-card p-5 shadow-xs">
         <div>
           <h2 className="font-display text-lg font-semibold text-ink">
             Buka Laporan Tanggal Tertentu
@@ -87,7 +87,7 @@ export default function ProjectReportsPage() {
             type="date"
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
-            className="rounded-[10px] border border-line bg-white px-3 py-2 text-sm focus:border-g3"
+            className="rounded-[10px] border border-line bg-card px-3 py-2 text-sm text-ink shadow-xs transition focus:border-g3"
           />
           <button
             type="button"
@@ -96,7 +96,7 @@ export default function ProjectReportsPage() {
                 `/dashboard/projects/${project.id}/reports/${selectedDate}`,
               )
             }
-            className="cursor-pointer rounded-lg bg-g1 px-4 py-2 text-sm font-semibold text-white hover:bg-g2"
+            className="cursor-pointer rounded-lg bg-gbtn px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-gbtn-hover"
           >
             Lihat Detail
           </button>
@@ -104,7 +104,7 @@ export default function ProjectReportsPage() {
       </section>
 
       {loading && (
-        <div className="rounded-[14px] border border-line bg-white p-10 text-center text-sm text-mute">
+        <div className="rounded-[14px] border border-line bg-card p-10 text-center text-sm text-mute shadow-xs">
           Memuat tren laporan 7 hari...
         </div>
       )}

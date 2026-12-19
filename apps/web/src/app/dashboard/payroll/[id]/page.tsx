@@ -10,6 +10,7 @@ import {
 } from "@/features/payroll/api";
 import { idr } from "@/lib/api";
 import { formatDateId } from "@/lib/dates";
+import { IconArrowLeft, IconPrinter } from "@/components/Icons";
 
 function PayrollDetailContent() {
   const { id: payrollId } = useParams<{ id: string }>();
@@ -56,9 +57,10 @@ function PayrollDetailContent() {
         <div>
           <Link
             href="/dashboard/payroll"
-            className="text-xs font-semibold text-g2 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-g1 hover:underline"
           >
-            Kembali ke Manajemen Penggajian
+            <IconArrowLeft className="h-3.5 w-3.5" />
+            <span>Kembali ke Manajemen Penggajian</span>
           </Link>
           <h1 className="mt-1 font-display text-3xl font-semibold text-ink">
             Detail Penggajian
@@ -73,14 +75,15 @@ function PayrollDetailContent() {
           type="button"
           onClick={() => window.print()}
           disabled={loading || !payroll}
-          className="cursor-pointer rounded-lg bg-g1 px-4 py-2.5 text-sm font-semibold text-white hover:bg-g2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-gbtn px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-gbtn-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Cetak Rekapitulasi Penggajian
+          <IconPrinter className="h-4 w-4" />
+          <span>Cetak Rekapitulasi Penggajian</span>
         </button>
       </header>
 
       {loading && (
-        <div className="rounded-[14px] border border-line bg-white p-10 text-center text-sm text-mute">
+        <div className="rounded-[14px] border border-line bg-card p-10 text-center text-sm text-mute shadow-xs">
           Memuat detail payroll...
         </div>
       )}
@@ -118,7 +121,7 @@ function PayrollDetailContent() {
             </p>
           </div>
 
-          <section className="rounded-[14px] border border-line bg-white p-5">
+          <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs print:bg-white print:text-black">
             <h2 className="font-display text-lg font-semibold text-ink">
             Informasi Penggajian
             </h2>
@@ -152,7 +155,7 @@ function PayrollDetailContent() {
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            <div className="rounded-[14px] border border-line bg-white p-4">
+            <div className="rounded-[14px] border border-line border-t-2 border-t-g1 bg-card p-4 shadow-xs print:bg-white print:text-black">
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Penggajian
               </p>
@@ -160,7 +163,7 @@ function PayrollDetailContent() {
                 {idr(totals.totalAmount)}
               </p>
             </div>
-            <div className="rounded-[14px] border border-line bg-white p-4">
+            <div className="rounded-[14px] border border-line bg-card p-4 shadow-xs print:bg-white print:text-black">
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Pekerja
               </p>
@@ -168,7 +171,7 @@ function PayrollDetailContent() {
                 {totals.workerCount}
               </p>
             </div>
-            <div className="rounded-[14px] border border-line bg-white p-4">
+            <div className="rounded-[14px] border border-line bg-card p-4 shadow-xs print:bg-white print:text-black">
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Hari Kerja
               </p>
@@ -176,7 +179,7 @@ function PayrollDetailContent() {
                 {totals.totalWorkDays} hari
               </p>
             </div>
-            <div className="rounded-[14px] border border-line bg-white p-4">
+            <div className="rounded-[14px] border border-line bg-card p-4 shadow-xs print:bg-white print:text-black">
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Upah
               </p>
@@ -184,7 +187,7 @@ function PayrollDetailContent() {
                 {idr(totals.totalWage)}
               </p>
             </div>
-            <div className="rounded-[14px] border border-line bg-white p-4">
+            <div className="rounded-[14px] border border-line bg-card p-4 shadow-xs print:bg-white print:text-black">
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Lembur
               </p>
@@ -194,12 +197,12 @@ function PayrollDetailContent() {
             </div>
           </section>
 
-          <section className="rounded-[14px] border border-line bg-white p-5">
+          <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs print:bg-white print:text-black">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-xl font-semibold text-ink">
                 Rincian Penghasilan Pekerja
               </h2>
-              <span className="text-xs text-mute">
+              <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-mute tabular-nums">
                 {payroll.details.length} pekerja
               </span>
             </div>
@@ -213,7 +216,7 @@ function PayrollDetailContent() {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="text-left text-mute">
+                    <tr className="bg-surface/80 text-left text-xs font-semibold uppercase tracking-wide text-mute">
                       <th className="border-b border-line px-3 py-3">
                         Nama Pekerja
                       </th>
@@ -236,7 +239,7 @@ function PayrollDetailContent() {
                   </thead>
                   <tbody>
                     {payroll.details.map((item) => (
-                      <tr key={item.id} className="hover:bg-gsoft/40">
+                      <tr key={item.id} className="transition hover:bg-surface/70">
                         <td className="border-b border-line px-3 py-3 font-semibold text-ink">
                           {item.worker.name}
                           {item.worker.phone && (

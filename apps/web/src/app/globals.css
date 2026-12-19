@@ -1,25 +1,79 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --surface: #f5f8f4;
+  --card: #ffffff;
+  --ink: #14211a;
+  --mute: #5d6b63;
+  --line: #dbe5dd;
+  --g1: #064e2b;
+  --g2: #0a6b3a;
+  --g3: #009a49;
+  --gsoft: #e6f3ea;
+  --brand: #f08300;
+  --brand-dark: #d97500;
+  --osoft: #fdeedb;
+  --action-ink: #14211a;
+  --sidebar: #064e2b;
+  --sidebar-active: #0a6b3a;
+  --gbtn: #064e2b;
+  --gbtn-hover: #0a6b3a;
+}
+
+.dark {
+  color-scheme: dark;
+  --surface: #0c130f;
+  --card: #131e18;
+  --ink: #edf4ef;
+  --mute: #9eb0a5;
+  --line: #25362c;
+  --g1: #34c77b;
+  --g2: #24a862;
+  --g3: #2fbf71;
+  --gsoft: #172d21;
+  --brand: #f5941d;
+  --brand-dark: #e07f08;
+  --osoft: #362410;
+  --action-ink: #14120c;
+  --sidebar: #09100c;
+  --sidebar-active: #162b20;
+  --gbtn: #0f7b44;
+  --gbtn-hover: #149453;
+}
+
 @theme inline {
-  --color-g1: #064e2b;
-  --color-g2: #0a6b3a;
-  --color-g3: #009a49;
-  --color-gsoft: #e6f3ea;
-  --color-brand: #f08300;
-  --color-brand-dark: #d97500;
-  --color-osoft: #fdeedb;
-  --color-ink: #14211a;
-  --color-mute: #5d6b63;
-  --color-surface: #f5f8f4;
-  --color-line: #dbe5dd;
+  --color-g1: var(--g1);
+  --color-g2: var(--g2);
+  --color-g3: var(--g3);
+  --color-gsoft: var(--gsoft);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-osoft: var(--osoft);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-surface: var(--surface);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-action-ink: var(--action-ink);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-gbtn: var(--gbtn);
+  --color-gbtn-hover: var(--gbtn-hover);
   --font-display: var(--font-geist-sans), system-ui, sans-serif;
   --font-sans: var(--font-geist-sans), system-ui, sans-serif;
 }
 
 @layer base {
-  body { @apply bg-surface text-ink antialiased; }
+  body {
+    background-color: var(--surface);
+    color: var(--ink);
+    transition: background-color 150ms ease, color 150ms ease;
+    @apply antialiased;
+  }
   :focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
-  .text-action-ink { color: #14211a; }
 }
 
 @layer base {

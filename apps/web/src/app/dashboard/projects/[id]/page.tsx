@@ -24,6 +24,13 @@ import {
   ATTENDANCE_STATUS_LABEL,
   EXPENSE_CATEGORY_LABEL,
 } from "@/lib/labels";
+import {
+  IconBriefcase,
+  IconCalendar,
+  IconReceipt,
+  IconTrendingUp,
+  IconWallet,
+} from "@/components/Icons";
 
 export default function ProjectOverviewPage() {
   const project = useProjectWorkspace();
@@ -121,11 +128,16 @@ export default function ProjectOverviewPage() {
       {/* Financial Overview (Director sees full contract + capital; Supervisor sees operational scope) */}
       {isDirector && (
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-[14px] border border-line bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-              Nilai Kontrak
-            </p>
-            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
+          <div className="rounded-[14px] border border-line border-t-2 border-t-g1 bg-card p-5 shadow-xs transition hover:border-g1/40">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                Nilai Kontrak
+              </p>
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gsoft text-g1">
+                <IconBriefcase className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-3 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
               {idr(Number(project.contractValue))}
             </p>
             <p className="mt-1 text-xs text-mute tabular-nums">
@@ -134,21 +146,31 @@ export default function ProjectOverviewPage() {
             </p>
           </div>
 
-          <div className="rounded-[14px] border border-line bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-              Modal Awal (Acuan)
-            </p>
-            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
+          <div className="rounded-[14px] border border-line border-t-2 border-t-g3 bg-card p-5 shadow-xs transition hover:border-g1/40">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                Modal Awal (Acuan)
+              </p>
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gsoft text-g1">
+                <IconWallet className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-3 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
               {idr(initialCap)}
             </p>
             <p className="mt-1 text-xs text-mute">Batas anggaran modal proyek</p>
           </div>
 
-          <div className="rounded-[14px] border border-line bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-              Pengeluaran & Upah Aktual
-            </p>
-            <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
+          <div className="rounded-[14px] border border-line border-t-2 border-t-brand bg-card p-5 shadow-xs transition hover:border-brand/40">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                Pengeluaran & Upah Aktual
+              </p>
+              <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-osoft text-brand-dark dark:text-brand">
+                <IconTrendingUp className="h-4 w-4" />
+              </span>
+            </div>
+            <p className="mt-3 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
               {loading || !trend ? "..." : idr(actualSpent)}
             </p>
             {trend && (
@@ -159,13 +181,18 @@ export default function ProjectOverviewPage() {
             )}
           </div>
 
-          <div className="rounded-[14px] border border-line bg-white p-5">
-            <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-              Sisa Anggaran Modal
-            </p>
+          <div className={`rounded-[14px] border border-line border-t-2 bg-card p-5 shadow-xs transition ${isOverBudget ? "border-t-brand hover:border-brand/40" : "border-t-g1 hover:border-g1/40"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                Sisa Anggaran Modal
+              </p>
+              <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${isOverBudget ? "bg-osoft text-brand-dark dark:text-brand" : "bg-gsoft text-g1"}`}>
+                <IconReceipt className="h-4 w-4" />
+              </span>
+            </div>
             <p
-              className={`mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums ${
-                isOverBudget ? "text-ink" : "text-g2"
+              className={`mt-3 font-display text-2xl font-semibold tracking-tight tabular-nums ${
+                isOverBudget ? "text-brand-dark dark:text-brand" : "text-g1"
               }`}
             >
               {loading || !trend ? "..." : idr(remainingBudget)}
@@ -173,7 +200,7 @@ export default function ProjectOverviewPage() {
             {trend && (
               <p className="mt-1 text-xs font-medium">
                 {isOverBudget ? (
-                  <span className="inline-block rounded-full border border-brand/40 bg-osoft px-2 py-0.5 font-semibold text-ink">
+                  <span className="inline-block rounded-full border border-brand/35 bg-osoft px-2 py-0.5 font-semibold text-brand-dark dark:text-brand">
                     Melebihi modal awal
                   </span>
                 ) : (
@@ -191,7 +218,7 @@ export default function ProjectOverviewPage() {
 
       {/* 7-Day Expense Trend & AI Report */}
       {loading && (
-        <div className="rounded-[14px] border border-line bg-white p-10 text-center text-sm text-mute">
+        <div className="rounded-[14px] border border-line bg-card p-10 text-center text-sm text-mute shadow-xs">
           Memuat grafik tren pengeluaran 7 hari...
         </div>
       )}
@@ -213,10 +240,11 @@ export default function ProjectOverviewPage() {
 
       {/* Recent Activity */}
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-[14px] border border-line bg-white p-5">
+        <div className="rounded-[14px] border border-line bg-card p-5 shadow-xs">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-ink">
-              Presensi Terbaru
+            <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
+              <IconCalendar className="h-4 w-4 text-g1" />
+              <span>Presensi Terbaru</span>
             </h2>
           </div>
           {recentAttendances.length === 0 ? (
@@ -249,10 +277,11 @@ export default function ProjectOverviewPage() {
           )}
         </div>
 
-        <div className="rounded-[14px] border border-line bg-white p-5">
+        <div className="rounded-[14px] border border-line bg-card p-5 shadow-xs">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold text-ink">
-              Pengeluaran Terbaru
+            <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
+              <IconReceipt className="h-4 w-4 text-g1" />
+              <span>Pengeluaran Terbaru</span>
             </h2>
           </div>
           {recentExpenses.length === 0 ? (

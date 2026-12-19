@@ -9,9 +9,10 @@ import {
   getSupervisors,
   type SupervisorOption,
 } from "@/features/projects/api";
+import { IconArrowLeft } from "@/components/Icons";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2.5 text-sm font-normal focus:border-g3";
+  "rounded-[10px] border border-line bg-card px-3 py-2.5 text-sm font-normal text-ink shadow-xs transition focus:border-g3";
 
 function CreateProjectForm() {
   const router = useRouter();
@@ -91,15 +92,16 @@ function CreateProjectForm() {
         </div>
         <Link
           href="/dashboard/projects"
-          className="rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-sm font-semibold text-ink shadow-xs transition hover:bg-surface"
         >
-          Kembali
+          <IconArrowLeft className="h-4 w-4" />
+          <span>Kembali</span>
         </Link>
       </header>
 
       <form
         onSubmit={handleSubmit}
-        className="grid gap-4 rounded-[14px] border border-line bg-white p-6"
+        className="grid gap-4 rounded-[14px] border border-line bg-card p-6 shadow-xs"
       >
         <label className="grid gap-1.5 text-sm font-semibold">
           Nama Proyek

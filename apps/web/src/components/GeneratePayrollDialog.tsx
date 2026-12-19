@@ -10,7 +10,7 @@ import {
 import { formatShortDateId } from "@/lib/dates";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2.5 text-sm font-normal focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
+  "rounded-[10px] border border-line bg-card px-3 py-2.5 text-sm font-normal text-ink shadow-xs transition focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
 
 export function GeneratePayrollDialog({
   projects,
@@ -80,7 +80,7 @@ export function GeneratePayrollDialog({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-lg rounded-[14px] border border-line bg-white p-6 shadow-lg"
+        className="w-full max-w-lg rounded-[14px] border border-line bg-card p-6 shadow-xl"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -146,7 +146,7 @@ export function GeneratePayrollDialog({
           </div>
 
           {dateRangeInvalid && (
-            <p className="text-xs font-medium text-brand-dark">
+            <p className="text-xs font-medium text-brand-dark dark:text-brand">
               Tanggal mulai tidak boleh melebihi tanggal akhir.
             </p>
           )}

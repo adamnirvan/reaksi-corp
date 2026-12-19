@@ -5,9 +5,10 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { login, me } from "@/features/auth/api";
 import { subscribeAuth, token } from "@/lib/api";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-[11px] font-normal focus:border-g3";
+  "rounded-[10px] border border-line bg-card px-3 py-[11px] font-normal text-ink shadow-xs transition focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
 
 type TokenSnapshot = "server" | "present" | "absent";
 
@@ -70,9 +71,9 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-screen md:grid-cols-[1.1fr_1fr]">
-      <section className="flex flex-col justify-center gap-6 bg-g1 p-8 text-white md:p-14">
+      <section className="flex flex-col justify-center gap-6 bg-sidebar p-8 text-white md:p-14">
         <div
-          className="w-40 rounded-[14px] p-3"
+          className="w-40 rounded-[14px] p-3 shadow-sm"
           style={{ backgroundColor: "#fff" }}
         >
           <Image
@@ -87,15 +88,19 @@ export default function LoginPage() {
         <h1 className="max-w-[15ch] font-display text-4xl leading-[1.1] font-semibold md:text-5xl">
           Proyek, pekerja, dan kas dalam satu layar.
         </h1>
-        <p className="max-w-[44ch] opacity-85">
+        <p className="max-w-[44ch] text-[#cfe6d8]">
           Catat kehadiran, pengeluaran, dan operasional proyek di lapangan,
           lalu pantau performa keuangannya dari mana saja.
         </p>
       </section>
 
-      <section className="grid place-items-center p-8">
+      <section className="relative grid place-items-center bg-surface p-8">
+        <div className="absolute top-5 right-5 md:top-6 md:right-6">
+          <ThemeToggle variant="surface" />
+        </div>
+
         {showSessionCheck ? (
-          <div className="grid w-full max-w-[380px] gap-3 rounded-[14px] border border-line bg-white p-6 text-center">
+          <div className="grid w-full max-w-[380px] gap-3 rounded-[14px] border border-line bg-card p-6 text-center shadow-xs">
             <p className="font-display text-xl font-semibold text-ink">
               Memeriksa sesi...
             </p>
@@ -104,12 +109,12 @@ export default function LoginPage() {
             </p>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="grid w-full max-w-[380px] gap-4">
+          <form onSubmit={onSubmit} className="grid w-full max-w-[380px] gap-4 rounded-[14px] border border-line bg-card p-6 shadow-xs md:p-7">
             <div>
-              <h2 className="font-display text-3xl font-semibold">Masuk</h2>
-              <p className="text-mute">Untuk Director dan Supervisor.</p>
+              <h2 className="font-display text-3xl font-semibold text-ink">Masuk</h2>
+              <p className="mt-1 text-sm text-mute">Untuk Director dan Supervisor.</p>
             </div>
-            <label className="grid gap-1.5 text-sm font-semibold">
+            <label className="grid gap-1.5 text-sm font-semibold text-ink">
               Email
               <input
                 className={field}
@@ -121,7 +126,7 @@ export default function LoginPage() {
                 autoComplete="username"
               />
             </label>
-            <label className="grid gap-1.5 text-sm font-semibold">
+            <label className="grid gap-1.5 text-sm font-semibold text-ink">
               Kata sandi
               <input
                 className={field}
@@ -136,7 +141,7 @@ export default function LoginPage() {
             {error && (
               <div
                 role="alert"
-                className="rounded-md border-l-4 border-brand bg-osoft px-3 py-2.5 text-sm"
+                className="rounded-md border-l-4 border-brand bg-osoft px-3 py-2.5 text-sm text-ink"
               >
                 {error}
               </div>
@@ -144,7 +149,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={busy}
-              className="cursor-pointer rounded-[10px] bg-brand px-4 py-3 font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+              className="cursor-pointer rounded-[10px] bg-brand px-4 py-3 font-semibold text-action-ink shadow-xs transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy ? "Memproses..." : "Masuk"}
             </button>

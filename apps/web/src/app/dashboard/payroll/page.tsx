@@ -14,9 +14,17 @@ import {
 import { GeneratePayrollDialog } from "@/components/GeneratePayrollDialog";
 import { idr } from "@/lib/api";
 import { formatDateId } from "@/lib/dates";
+import {
+  IconCalendar,
+  IconPlus,
+  IconRotateCcw,
+  IconTrendingUp,
+  IconUsers,
+  IconWallet,
+} from "@/components/Icons";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3";
+  "rounded-[10px] border border-line bg-card px-3 py-2 text-sm font-normal text-ink shadow-xs transition focus:border-g3";
 
 function getPayrollRowTotal(payroll: PayrollRecord): number {
   if (payroll.summary) return payroll.summary.totalAmount;
@@ -131,9 +139,10 @@ function PayrollManagementContent() {
           type="button"
           onClick={() => setDialogOpen(true)}
           disabled={loading}
-          className="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] bg-brand px-4 py-2.5 text-sm font-semibold text-action-ink shadow-xs transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Buat Rekap Penggajian
+          <IconPlus className="h-4 w-4" />
+          <span>Buat Rekap Penggajian</span>
         </button>
       </header>
 
@@ -155,7 +164,7 @@ function PayrollManagementContent() {
         </div>
       )}
 
-      <section className="rounded-[14px] border border-line bg-white p-5">
+      <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs">
         <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <label className="grid gap-1.5 text-xs font-semibold text-mute">
             Proyek
@@ -211,15 +220,16 @@ function PayrollManagementContent() {
                 setFilterStartDate("");
                 setFilterEndDate("");
               }}
-              className="cursor-pointer rounded-lg border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink hover:bg-gsoft"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-surface px-4 py-2 text-xs font-semibold text-ink shadow-xs transition hover:bg-gsoft"
             >
-              Reset Filter
+              <IconRotateCcw className="h-3.5 w-3.5" />
+              <span>Reset Filter</span>
             </button>
           </div>
         </div>
 
         {filterDateError && (
-          <p className="mt-3 text-xs font-medium text-brand-dark">
+          <p className="mt-3 text-xs font-medium text-brand-dark dark:text-brand">
             {filterDateError}
           </p>
         )}
@@ -230,7 +240,7 @@ function PayrollManagementContent() {
           {[1, 2, 3, 4].map((item) => (
             <div
               key={item}
-              className="h-24 animate-pulse rounded-[14px] border border-line bg-white p-5"
+              className="h-28 animate-pulse rounded-[14px] border border-line bg-card p-5 shadow-xs"
             />
           ))}
         </section>
@@ -239,35 +249,55 @@ function PayrollManagementContent() {
         !filterDateError &&
         summary && (
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-[14px] border border-line bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-                Total Payroll
-              </p>
-              <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-g1">
+            <div className="rounded-[14px] border border-line border-t-2 border-t-g1 bg-card p-5 shadow-xs transition hover:border-g1/40">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                  Total Payroll
+                </p>
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gsoft text-g1">
+                  <IconWallet className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-3 font-display text-2xl font-semibold tracking-tight tabular-nums text-g1">
                 {idr(summary.totalPayroll)}
               </p>
             </div>
-            <div className="rounded-[14px] border border-line bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-                Jumlah Pekerja
-              </p>
-              <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
+            <div className="rounded-[14px] border border-line border-t-2 border-t-g3 bg-card p-5 shadow-xs transition hover:border-g1/40">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                  Jumlah Pekerja
+                </p>
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gsoft text-g1">
+                  <IconUsers className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-3 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
                 {summary.workerCount}
               </p>
             </div>
-            <div className="rounded-[14px] border border-line bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-                Total Hari Kerja
-              </p>
-              <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
+            <div className="rounded-[14px] border border-line border-t-2 border-t-brand bg-card p-5 shadow-xs transition hover:border-brand/40">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                  Total Hari Kerja
+                </p>
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-osoft text-brand-dark dark:text-brand">
+                  <IconCalendar className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-3 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
                 {summary.totalWorkDays} hari
               </p>
             </div>
-            <div className="rounded-[14px] border border-line bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-mute">
-                Total Lembur
-              </p>
-              <p className="mt-2 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
+            <div className="rounded-[14px] border border-line border-t-2 border-t-brand bg-card p-5 shadow-xs transition hover:border-brand/40">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-mute">
+                  Total Lembur
+                </p>
+                <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-osoft text-brand-dark dark:text-brand">
+                  <IconTrendingUp className="h-4 w-4" />
+                </span>
+              </div>
+              <p className="mt-3 font-display text-2xl font-semibold tracking-tight tabular-nums text-ink">
                 {idr(summary.totalOvertime)}
               </p>
             </div>
@@ -275,13 +305,13 @@ function PayrollManagementContent() {
         )
       )}
 
-      <section className="rounded-[14px] border border-line bg-white p-5">
+      <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-xl font-semibold text-ink">
             Daftar Rekapitulasi Penggajian
           </h2>
           {!loading && !error && (
-            <span className="text-xs text-mute">
+            <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-mute tabular-nums">
               {payrolls.length} rekapitulasi
             </span>
           )}
@@ -305,9 +335,10 @@ function PayrollManagementContent() {
             <button
               type="button"
               onClick={() => setDialogOpen(true)}
-              className="mt-1 cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink hover:bg-brand-dark"
+              className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink shadow-xs transition hover:bg-brand-dark"
             >
-              Buat Rekap Penggajian
+              <IconPlus className="h-4 w-4" />
+              <span>Buat Rekap Penggajian</span>
             </button>
           </div>
         )}
@@ -317,7 +348,7 @@ function PayrollManagementContent() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="text-left text-mute">
+                <tr className="bg-surface/80 text-left text-xs font-semibold uppercase tracking-wide text-mute">
                   <th className="border-b border-line px-3 py-3">Proyek</th>
                   <th className="border-b border-line px-3 py-3">Periode</th>
                   <th className="border-b border-line px-3 py-3 text-right">
@@ -334,7 +365,7 @@ function PayrollManagementContent() {
               </thead>
               <tbody>
                 {payrolls.map((payroll) => (
-                  <tr key={payroll.id} className="hover:bg-gsoft/40">
+                  <tr key={payroll.id} className="transition hover:bg-surface/70">
                     <td className="border-b border-line px-3 py-4 font-semibold text-ink">
                       {payroll.project.name}
                     </td>
@@ -354,7 +385,7 @@ function PayrollManagementContent() {
                     <td className="border-b border-line px-3 py-4 text-right whitespace-nowrap">
                       <Link
                         href={`/dashboard/payroll/${payroll.id}`}
-                        className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-g1 hover:bg-gsoft"
+                        className="rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-g1 shadow-xs transition hover:bg-gsoft"
                       >
                         Lihat rincian
                       </Link>
@@ -378,7 +409,7 @@ function PayrollManagementContent() {
                 </dl>
                 <Link
                   href={`/dashboard/payroll/${payroll.id}`}
-                  className="w-fit rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-g1 hover:bg-gsoft"
+                  className="w-fit rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-g1 shadow-xs transition hover:bg-gsoft"
                 >
                   Lihat rincian
                 </Link>

@@ -22,9 +22,10 @@ import {
   ATTENDANCE_STATUS_CLASSES,
   ATTENDANCE_STATUS_LABEL,
 } from "@/lib/labels";
+import { IconCheck, IconPlus, IconTrash } from "@/components/Icons";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
+  "rounded-[10px] border border-line bg-card px-3 py-2 text-sm font-normal text-ink shadow-xs transition focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
 
 interface AttendanceDraft {
   workerId: string;
@@ -214,7 +215,7 @@ export default function ProjectAttendancePage() {
   }
 
   return (
-    <section className="rounded-[14px] border border-line bg-white p-5">
+    <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -223,10 +224,10 @@ export default function ProjectAttendancePage() {
             </h2>
             {!loading && (
               <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                   isConfirmed
-                    ? "bg-gsoft text-g1"
-                    : "bg-osoft text-ink"
+                    ? "border-g1/25 bg-gsoft text-g1"
+                    : "border-brand/35 bg-osoft text-brand-dark dark:text-brand"
                 }`}
               >
                 {isConfirmed ? "Terkonfirmasi" : "Belum dikonfirmasi"}
@@ -257,9 +258,10 @@ export default function ProjectAttendancePage() {
               type="button"
               onClick={openModal}
               disabled={workers.length === 0}
-              className="cursor-pointer rounded-lg bg-g2 px-4 py-2 text-sm font-semibold text-white hover:bg-g1 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-gbtn px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-gbtn-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Catat Presensi
+              <IconPlus className="h-4 w-4" />
+              <span>Catat Presensi</span>
             </button>
           )}
           {isSupervisor && project.status !== "COMPLETED" && (
@@ -270,13 +272,16 @@ export default function ProjectAttendancePage() {
                 setShowConfirmModal(true);
               }}
               disabled={loading || confirming || isConfirmed}
-              className="cursor-pointer rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-sm font-semibold text-ink shadow-xs transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isConfirmed
-                ? "Sudah Dikonfirmasi"
-                : confirming
-                  ? "Mengonfirmasi..."
-                  : "Konfirmasi Presensi"}
+              <IconCheck className="h-4 w-4" />
+              <span>
+                {isConfirmed
+                  ? "Sudah Dikonfirmasi"
+                  : confirming
+                    ? "Mengonfirmasi..."
+                    : "Konfirmasi Presensi"}
+              </span>
             </button>
           )}
         </div>
@@ -315,7 +320,7 @@ export default function ProjectAttendancePage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="text-left text-mute">
+                <tr className="bg-surface/80 text-left text-xs font-semibold uppercase tracking-wide text-mute">
                   <th className="border-b border-line px-3 py-2.5">Pekerja</th>
                   <th className="border-b border-line px-3 py-2.5">Status</th>
                   <th className="border-b border-line px-3 py-2.5">Jabatan</th>
@@ -329,7 +334,7 @@ export default function ProjectAttendancePage() {
               </thead>
               <tbody>
                 {attendances.map((item) => (
-                  <tr key={item.id} className="hover:bg-gsoft/40">
+                  <tr key={item.id} className="transition hover:bg-surface/70">
                     <td className="border-b border-line px-3 py-3 font-medium">
                       {item.worker?.name ?? item.workerId}
                     </td>
@@ -402,7 +407,7 @@ export default function ProjectAttendancePage() {
           closeOnEscape={!confirming}
           onClose={() => setShowConfirmModal(false)}
         >
-          <div className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg">
+          <div className="w-full max-w-md rounded-[14px] border border-line bg-card p-6 shadow-xl">
             <h3
               id="confirm-attendance-title"
               className="font-display text-xl font-semibold text-ink"
@@ -441,9 +446,10 @@ export default function ProjectAttendancePage() {
                 type="button"
                 disabled={confirming}
                 onClick={handleConfirmAttendance}
-                className="cursor-pointer rounded-lg bg-g2 px-4 py-2 text-sm font-semibold text-white hover:bg-g1 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-gbtn px-4 py-2 text-sm font-semibold text-white transition hover:bg-gbtn-hover disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {confirming ? "Mengonfirmasi..." : "Ya, Konfirmasi"}
+                <IconCheck className="h-4 w-4" />
+                <span>{confirming ? "Mengonfirmasi..." : "Ya, Konfirmasi"}</span>
               </button>
             </div>
           </div>
@@ -458,7 +464,7 @@ export default function ProjectAttendancePage() {
         >
           <form
             onSubmit={handleSubmit}
-            className="w-full max-w-2xl rounded-[14px] border border-line bg-white p-6 shadow-lg"
+            className="w-full max-w-2xl rounded-[14px] border border-line bg-card p-6 shadow-xl"
           >
             <h3
               id="attendance-dialog-title"
@@ -483,9 +489,10 @@ export default function ProjectAttendancePage() {
                         <button
                           type="button"
                           onClick={() => removeRow(idx)}
-                          className="cursor-pointer text-xs font-semibold text-brand-dark hover:underline"
+                          className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-red-700 hover:underline dark:text-red-300"
                         >
-                          Hapus
+                          <IconTrash className="h-3.5 w-3.5" />
+                          <span>Hapus</span>
                         </button>
                       )}
                     </div>
@@ -617,9 +624,10 @@ export default function ProjectAttendancePage() {
                     },
                   ]);
                 }}
-                className="cursor-pointer rounded-lg border border-line px-3 py-2 text-xs font-semibold text-g1 hover:bg-gsoft"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-g1 shadow-xs transition hover:bg-gsoft"
               >
-                + Baris Pekerja
+                <IconPlus className="h-3.5 w-3.5" />
+                <span>Baris Pekerja</span>
               </button>
 
               <div className="flex gap-2.5">
@@ -627,14 +635,14 @@ export default function ProjectAttendancePage() {
                   type="button"
                   disabled={busy}
                   onClick={() => setShowModal(false)}
-                  className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+                  className="cursor-pointer rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="cursor-pointer rounded-lg bg-g2 px-5 py-2 text-sm font-semibold text-white hover:bg-g1 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="cursor-pointer rounded-lg bg-gbtn px-5 py-2 text-sm font-semibold text-white transition hover:bg-gbtn-hover disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy ? "Menyimpan..." : "Simpan Presensi"}
                 </button>

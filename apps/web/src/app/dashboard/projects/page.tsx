@@ -15,9 +15,10 @@ import {
   PROJECT_STATUS_CLASSES,
   PROJECT_STATUS_LABEL,
 } from "@/lib/labels";
+import { IconPlus, IconSearch, IconTrash } from "@/components/Icons";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3";
+  "rounded-[10px] border border-line bg-card px-3 py-2 text-sm font-normal text-ink shadow-xs transition focus:border-g3";
 
 export default function ProjectsListPage() {
   const { user } = useAuth();
@@ -97,31 +98,35 @@ export default function ProjectsListPage() {
         {isDirector && (
           <Link
             href="/dashboard/projects/new"
-            className="rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink hover:bg-brand-dark"
+            className="inline-flex items-center gap-1.5 rounded-[10px] bg-brand px-4 py-2.5 text-sm font-semibold text-action-ink shadow-xs transition hover:bg-brand-dark"
           >
-            + Proyek Baru
+            <IconPlus className="h-4 w-4" />
+            <span>Proyek Baru</span>
           </Link>
         )}
       </header>
 
       {/* Search bar */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-white p-4">
-        <input
-          type="search"
-          aria-label="Cari proyek atau supervisor"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Cari nama proyek atau supervisor..."
-          className={`${field} w-full sm:max-w-sm`}
-        />
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-line bg-card p-4 shadow-xs">
+        <div className="relative w-full sm:max-w-sm">
+          <IconSearch className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-mute" />
+          <input
+            type="search"
+            aria-label="Cari proyek atau supervisor"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari nama proyek atau supervisor..."
+            className={`${field} w-full pl-9`}
+          />
+        </div>
         {!loading && !error && (
-          <span className="text-xs font-medium text-mute">
+          <span className="text-xs font-medium text-mute tabular-nums">
             Menampilkan {filtered.length} dari {projects.length} proyek
           </span>
         )}
       </section>
 
-      <section className="rounded-[14px] border border-line bg-white p-5">
+      <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs">
         {loading && (
           <p className="py-10 text-center text-sm text-mute">
             Memuat daftar proyek...
@@ -154,9 +159,10 @@ export default function ProjectsListPage() {
             {projects.length === 0 && isDirector && (
               <Link
                 href="/dashboard/projects/new"
-                className="mt-1 rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink hover:bg-brand-dark"
+                className="mt-1 inline-flex items-center gap-1.5 rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink shadow-xs transition hover:bg-brand-dark"
               >
-                + Proyek Baru
+                <IconPlus className="h-4 w-4" />
+                <span>Proyek Baru</span>
               </Link>
             )}
           </div>
@@ -166,7 +172,7 @@ export default function ProjectsListPage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="text-left text-mute">
+                <tr className="bg-surface/80 text-left text-xs font-semibold uppercase tracking-wide text-mute">
                   <th className="border-b border-line px-3 py-3">Proyek</th>
                   <th className="border-b border-line px-3 py-3">Supervisor</th>
                   <th className="border-b border-line px-3 py-3">Periode</th>
@@ -182,7 +188,7 @@ export default function ProjectsListPage() {
               </thead>
               <tbody>
                 {filtered.map((project) => (
-                  <tr key={project.id} className="hover:bg-gsoft/40">
+                  <tr key={project.id} className="transition hover:bg-surface/70">
                     <td className="border-b border-line px-3 py-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
@@ -228,7 +234,7 @@ export default function ProjectsListPage() {
                       <div className="inline-flex items-center gap-2">
                         <Link
                           href={`/dashboard/projects/${project.id}${isDirector ? "" : "/attendance"}`}
-                          className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold text-g1 hover:bg-gsoft"
+                          className="rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-g1 shadow-xs transition hover:bg-gsoft"
                         >
                           Buka Ruang Kerja
                         </Link>
@@ -239,9 +245,10 @@ export default function ProjectsListPage() {
                               setDeleteError("");
                               setConfirmTarget(project);
                             }}
-                            className="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950"
                           >
-                            Hapus
+                            <IconTrash className="h-3.5 w-3.5" />
+                            <span>Hapus</span>
                           </button>
                         )}
                       </div>
@@ -293,7 +300,7 @@ export default function ProjectsListPage() {
                 <div className="flex flex-wrap gap-2 border-t border-line pt-3">
                   <Link
                     href={`/dashboard/projects/${project.id}${isDirector ? "" : "/attendance"}`}
-                    className="rounded-lg border border-line bg-white px-3 py-2 text-xs font-semibold text-g1 hover:bg-gsoft"
+                    className="rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-g1 shadow-xs transition hover:bg-gsoft"
                   >
                     Buka Ruang Kerja
                   </Link>
@@ -304,9 +311,10 @@ export default function ProjectsListPage() {
                         setDeleteError("");
                         setConfirmTarget(project);
                       }}
-                      className="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300 dark:hover:bg-red-950"
                     >
-                      Hapus
+                      <IconTrash className="h-3.5 w-3.5" />
+                      <span>Hapus</span>
                     </button>
                   )}
                 </div>
@@ -322,7 +330,7 @@ export default function ProjectsListPage() {
           closeOnEscape={!deleting}
           onClose={() => setConfirmTarget(null)}
         >
-          <div className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg">
+          <div className="w-full max-w-md rounded-[14px] border border-line bg-card p-6 shadow-xl">
             <h2 id="delete-project-title" className="font-display text-xl font-semibold">
               Hapus Proyek?
             </h2>

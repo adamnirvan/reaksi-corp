@@ -34,9 +34,9 @@ export function ProjectForecastPanel({ projectId }: { projectId: string }) {
   return (
     <section
       aria-labelledby="project-forecast-title"
-      className="overflow-hidden rounded-[14px] border border-line bg-white"
+      className="overflow-hidden rounded-[14px] border border-line bg-card shadow-xs"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line bg-surface/50 px-5 py-4 sm:px-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wide text-g1">
             Perencanaan biaya
@@ -50,10 +50,10 @@ export function ProjectForecastPanel({ projectId }: { projectId: string }) {
         </div>
         {state === "ready" && forecast?.status === "available" && (
           <span
-            className={`inline-flex items-center border px-2.5 py-1 text-xs font-semibold ${
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
               forecast.alert
-                ? "border-amber-300 bg-amber-50 text-amber-800"
-                : "border-line bg-gsoft text-g1"
+                ? "border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300"
+                : "border-g1/25 bg-gsoft text-g1"
             }`}
           >
             {forecast.alert ? "Perlu ditinjau" : "Dalam alokasi"}
@@ -63,12 +63,15 @@ export function ProjectForecastPanel({ projectId }: { projectId: string }) {
 
       <div aria-live="polite" className="px-5 py-5 sm:px-6">
         {state === "loading" && (
-          <p className="text-sm text-mute">Memeriksa data untuk forecast…</p>
+          <p className="text-sm text-mute">Memeriksa data untuk forecast...</p>
         )}
 
         {state === "error" && (
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p role="alert" className="text-sm text-red-700">
+            <p
+              role="alert"
+              className="text-sm text-red-700 dark:text-red-300"
+            >
               {error}
             </p>
             <button
@@ -78,7 +81,7 @@ export function ProjectForecastPanel({ projectId }: { projectId: string }) {
                 setState("loading");
                 setRequestKey((key) => key + 1);
               }}
-              className="border border-line px-3 py-2 text-sm font-medium text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-g1"
+              className="cursor-pointer rounded-lg border border-line bg-card px-3 py-2 text-sm font-medium text-ink shadow-xs transition hover:bg-surface/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-g1"
             >
               Coba lagi
             </button>
@@ -90,7 +93,7 @@ export function ProjectForecastPanel({ projectId }: { projectId: string }) {
             <p className="text-sm leading-6 text-ink">
               {forecast.reason ?? "Forecast belum tersedia untuk proyek ini."}
             </p>
-            <span className="w-fit border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800">
+            <span className="w-fit rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300">
               Belum tersedia
             </span>
           </div>
@@ -107,7 +110,7 @@ export function ProjectForecastPanel({ projectId }: { projectId: string }) {
               />
             </div>
             <p className="mt-5 border-t border-line pt-3 text-xs text-mute">
-              Data sampai {forecast.cutoff ? formatDateId(forecast.cutoff) : "—"}
+              Data sampai {forecast.cutoff ? formatDateId(forecast.cutoff) : "-"}
               {forecast.version ? ` · Model ${forecast.version}` : ""}. Forecast
               adalah estimasi pengeluaran dan perlu ditinjau bersama catatan proyek.
             </p>
@@ -122,7 +125,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <p className="text-xs font-medium text-mute">{label}</p>
-      <p className="mt-1 break-words font-display text-xl font-semibold text-ink">
+      <p className="mt-1 break-words font-display text-xl font-semibold text-ink tabular-nums">
         {value}
       </p>
     </div>

@@ -17,9 +17,10 @@ import {
 import { idr } from "@/lib/api";
 import { formatDateId, todayIso } from "@/lib/dates";
 import { EXPENSE_CATEGORY_LABEL } from "@/lib/labels";
+import { IconCheck, IconPlus, IconTrash } from "@/components/Icons";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
+  "rounded-[10px] border border-line bg-card px-3 py-2 text-sm font-normal text-ink shadow-xs transition focus:border-g3 disabled:cursor-not-allowed disabled:bg-surface disabled:text-mute";
 
 interface ExpenseDraft {
   category: ExpenseCategory;
@@ -164,7 +165,7 @@ export default function ProjectExpensesPage() {
   }
 
   return (
-    <section className="rounded-[14px] border border-line bg-white p-5">
+    <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
@@ -173,10 +174,10 @@ export default function ProjectExpensesPage() {
             </h2>
             {!loading && (
               <span
-                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                   isConfirmed
-                    ? "bg-gsoft text-g1"
-                    : "bg-osoft text-ink"
+                    ? "border-g1/25 bg-gsoft text-g1"
+                    : "border-brand/35 bg-osoft text-brand-dark dark:text-brand"
                 }`}
               >
                 {isConfirmed ? "Terkonfirmasi" : "Belum dikonfirmasi"}
@@ -206,9 +207,10 @@ export default function ProjectExpensesPage() {
             <button
               type="button"
               onClick={openModal}
-              className="cursor-pointer rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-action-ink shadow-xs transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Tambah Pengeluaran
+              <IconPlus className="h-4 w-4" />
+              <span>Tambah Pengeluaran</span>
             </button>
           )}
           {isSupervisor && project.status !== "COMPLETED" && (
@@ -219,13 +221,16 @@ export default function ProjectExpensesPage() {
                 setShowConfirmModal(true);
               }}
               disabled={loading || confirming || isConfirmed}
-              className="cursor-pointer rounded-[10px] border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] border border-line bg-card px-4 py-2 text-sm font-semibold text-ink shadow-xs transition hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isConfirmed
-                ? "Sudah Dikonfirmasi"
-                : confirming
-                  ? "Mengonfirmasi..."
-                  : "Konfirmasi Pengeluaran"}
+              <IconCheck className="h-4 w-4" />
+              <span>
+                {isConfirmed
+                  ? "Sudah Dikonfirmasi"
+                  : confirming
+                    ? "Mengonfirmasi..."
+                    : "Konfirmasi Pengeluaran"}
+              </span>
             </button>
           )}
         </div>
@@ -264,7 +269,7 @@ export default function ProjectExpensesPage() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="text-left text-mute">
+                <tr className="bg-surface/80 text-left text-xs font-semibold uppercase tracking-wide text-mute">
                   <th className="border-b border-line px-3 py-2.5">Kategori</th>
                   <th className="border-b border-line px-3 py-2.5">Deskripsi</th>
                   <th className="border-b border-line px-3 py-2.5 text-right">
@@ -274,7 +279,7 @@ export default function ProjectExpensesPage() {
               </thead>
               <tbody>
                 {expenses.map((item) => (
-                  <tr key={item.id} className="hover:bg-gsoft/40">
+                  <tr key={item.id} className="transition hover:bg-surface/70">
                     <td className="border-b border-line px-3 py-3">
                       <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold">
                         {EXPENSE_CATEGORY_LABEL[item.category]}
@@ -298,7 +303,7 @@ export default function ProjectExpensesPage() {
                 className="grid gap-3 rounded-xl border border-line bg-surface/50 p-4"
               >
                 <div className="flex items-start justify-between gap-3">
-                  <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-semibold text-ink">
+                  <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-ink">
                     {EXPENSE_CATEGORY_LABEL[item.category]}
                   </span>
                   <strong className="shrink-0 text-right text-sm text-ink tabular-nums">
@@ -320,7 +325,7 @@ export default function ProjectExpensesPage() {
           closeOnEscape={!confirming}
           onClose={() => setShowConfirmModal(false)}
         >
-          <div className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg">
+          <div className="w-full max-w-md rounded-[14px] border border-line bg-card p-6 shadow-xl">
             <h3
               id="confirm-expenses-title"
               className="font-display text-xl font-semibold text-ink"
@@ -359,9 +364,10 @@ export default function ProjectExpensesPage() {
                 type="button"
                 disabled={confirming}
                 onClick={handleConfirmExpenses}
-                className="cursor-pointer rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-action-ink hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] bg-brand px-4 py-2 text-sm font-semibold text-action-ink transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {confirming ? "Mengonfirmasi..." : "Ya, Konfirmasi"}
+                <IconCheck className="h-4 w-4" />
+                <span>{confirming ? "Mengonfirmasi..." : "Ya, Konfirmasi"}</span>
               </button>
             </div>
           </div>
@@ -376,7 +382,7 @@ export default function ProjectExpensesPage() {
         >
           <form
             onSubmit={handleSubmit}
-            className="w-full max-w-xl rounded-[14px] border border-line bg-white p-6 shadow-lg"
+            className="w-full max-w-xl rounded-[14px] border border-line bg-card p-6 shadow-xl"
           >
             <h3
               id="expense-dialog-title"
@@ -399,9 +405,10 @@ export default function ProjectExpensesPage() {
                       <button
                         type="button"
                         onClick={() => removeRow(idx)}
-                        className="cursor-pointer text-xs font-semibold text-brand-dark hover:underline"
+                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-red-700 hover:underline dark:text-red-300"
                       >
-                        Hapus
+                        <IconTrash className="h-3.5 w-3.5" />
+                        <span>Hapus</span>
                       </button>
                     )}
                   </div>
@@ -475,9 +482,10 @@ export default function ProjectExpensesPage() {
                     { category: "MATERIAL", description: "", amount: "" },
                   ])
                 }
-                className="cursor-pointer rounded-lg border border-line px-3 py-2 text-xs font-semibold text-g1 hover:bg-gsoft"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-g1 shadow-xs transition hover:bg-gsoft"
               >
-                + Baris Pengeluaran
+                <IconPlus className="h-3.5 w-3.5" />
+                <span>Baris Pengeluaran</span>
               </button>
 
               <div className="flex gap-2.5">

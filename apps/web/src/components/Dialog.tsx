@@ -84,7 +84,7 @@ export function Dialog({
       aria-modal="true"
       aria-labelledby={labelledBy}
       tabIndex={-1}
-      className={`fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/45 p-4 ${className}`}
+      className={`fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/50 p-4 backdrop-blur-[2px] dark:bg-black/70 ${className}`}
     >
       {children}
     </div>

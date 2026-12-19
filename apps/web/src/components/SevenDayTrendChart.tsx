@@ -39,7 +39,7 @@ export function SevenDayTrendChart({
   const hoveredDay = days.find((d) => d.date === hoveredDate) ?? null;
 
   return (
-    <section className="rounded-[14px] border border-line bg-white p-5 md:p-6">
+    <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="font-display text-xl font-semibold">
@@ -56,7 +56,7 @@ export function SevenDayTrendChart({
             type="button"
             onClick={onGenerateInsight}
             disabled={insightLoading}
-            className="cursor-pointer rounded-[10px] bg-brand px-3.5 py-2 text-xs font-semibold text-action-ink transition hover:bg-brand-dark disabled:opacity-60"
+            className="cursor-pointer rounded-[10px] bg-brand px-3.5 py-2 text-xs font-semibold text-action-ink shadow-xs transition hover:bg-brand-dark disabled:cursor-not-allowed disabled:opacity-60"
           >
             {insightLoading ? "Menganalisis..." : "Buat insight 7 hari"}
           </button>
@@ -70,7 +70,7 @@ export function SevenDayTrendChart({
             <span className="font-semibold text-g1">
               {formatShortDateId(hoveredDay.date)} ({hoveredDay.date})
             </span>
-            <div className="flex flex-wrap gap-4 text-xs text-ink">
+            <div className="flex flex-wrap gap-4 text-xs text-ink tabular-nums">
               <span>
                 Upah: <strong>{idr(hoveredDay.totalWages)}</strong>
               </span>
@@ -113,7 +113,7 @@ export function SevenDayTrendChart({
               className="group relative flex h-full cursor-pointer flex-col items-center justify-end gap-2 focus:outline-none"
               aria-label={`Laporan ${day.date}`}
             >
-              <span className="text-[11px] font-medium text-mute opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100">
+              <span className="text-[11px] font-medium text-mute opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100 tabular-nums">
                 {val > 0 ? idr(val) : "Rp 0"}
               </span>
 
@@ -154,12 +154,12 @@ export function SevenDayTrendChart({
       )}
 
       {insight && (
-        <div className="mt-5 rounded-lg border border-g3/30 bg-gsoft/60 p-4 md:p-5">
+        <div className="mt-5 rounded-lg border border-g1/25 bg-gsoft/60 p-4 md:p-5">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-display text-base font-semibold text-g1">
               Ringkasan insight 7 hari
             </h3>
-            <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-[11px] font-semibold text-g2">
+            <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-[11px] font-semibold text-g1">
               {insight.source === "LLM"
                 ? insight.model
                   ? `AI (${insight.model})`

@@ -15,6 +15,7 @@ import {
   ATTENDANCE_STATUS_LABEL,
   EXPENSE_CATEGORY_LABEL,
 } from "@/lib/labels";
+import { IconArrowLeft } from "@/components/Icons";
 
 export default function ProjectDailyReportDetailPage() {
   const project = useProjectWorkspace();
@@ -58,14 +59,15 @@ export default function ProjectDailyReportDetailPage() {
         </div>
         <Link
           href={`/dashboard/projects/${project.id}`}
-          className="rounded-lg border border-line bg-white px-4 py-2 text-xs font-semibold text-ink hover:bg-surface"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-card px-4 py-2 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface print:hidden"
         >
-          Kembali
+          <IconArrowLeft className="h-3.5 w-3.5" />
+          <span>Kembali</span>
         </Link>
       </div>
 
       {loading && (
-        <div className="rounded-[14px] border border-line bg-white p-10 text-center text-sm text-mute">
+        <div className="rounded-[14px] border border-line bg-card p-10 text-center text-sm text-mute shadow-xs">
           Memuat detail laporan harian...
         </div>
       )}
@@ -82,7 +84,7 @@ export default function ProjectDailyReportDetailPage() {
       {!loading && detail && (
         <>
           <section className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-[14px] border border-line bg-white p-4">
+            <div className="rounded-[14px] border border-line border-t-2 border-t-g1 bg-card p-4 shadow-xs print:bg-white print:text-black">
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Pekerja Hadir
               </p>
@@ -90,7 +92,7 @@ export default function ProjectDailyReportDetailPage() {
                 {detail.summary.presentCount} / {detail.summary.totalWorkers}
               </p>
             </div>
-            <div className="rounded-[14px] border border-line bg-white p-4">
+            <div className="rounded-[14px] border border-line border-t-2 border-t-g3 bg-card p-4 shadow-xs print:bg-white print:text-black">
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Upah & Lembur
               </p>
@@ -98,7 +100,7 @@ export default function ProjectDailyReportDetailPage() {
                 {idr(detail.summary.totalWages + detail.summary.totalOvertime)}
               </p>
             </div>
-            <div className="rounded-[14px] border border-line bg-white p-4">
+            <div className="rounded-[14px] border border-line border-t-2 border-t-brand bg-card p-4 shadow-xs print:bg-white print:text-black">
               <p className="text-xs font-semibold uppercase tracking-wide text-mute">
                 Total Pengeluaran
               </p>
@@ -108,7 +110,7 @@ export default function ProjectDailyReportDetailPage() {
             </div>
           </section>
 
-          <section className="rounded-[14px] border border-line bg-white p-5">
+          <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs print:bg-white print:text-black">
             <h3 className="mb-4 font-display text-lg font-semibold">
               Presensi Pekerja ({detail.attendances.length})
             </h3>
@@ -121,7 +123,7 @@ export default function ProjectDailyReportDetailPage() {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="text-left text-mute">
+                    <tr className="bg-surface/80 text-left text-xs font-semibold uppercase tracking-wide text-mute">
                       <th className="border-b border-line px-3 py-2.5">
                         Pekerja
                       </th>
@@ -141,7 +143,7 @@ export default function ProjectDailyReportDetailPage() {
                   </thead>
                   <tbody>
                     {detail.attendances.map((att) => (
-                      <tr key={att.id}>
+                      <tr key={att.id} className="transition hover:bg-surface/70">
                         <td className="border-b border-line px-3 py-3 font-medium">
                           {att.workerName}
                         </td>
@@ -182,7 +184,7 @@ export default function ProjectDailyReportDetailPage() {
             )}
           </section>
 
-          <section className="rounded-[14px] border border-line bg-white p-5">
+          <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs print:bg-white print:text-black">
             <h3 className="mb-4 font-display text-lg font-semibold">
               Pengeluaran Proyek ({detail.expenses.length})
             </h3>
@@ -195,7 +197,7 @@ export default function ProjectDailyReportDetailPage() {
               <div className="hidden overflow-x-auto md:block">
                 <table className="w-full border-collapse text-sm">
                   <thead>
-                    <tr className="text-left text-mute">
+                    <tr className="bg-surface/80 text-left text-xs font-semibold uppercase tracking-wide text-mute">
                       <th className="border-b border-line px-3 py-2.5">
                         Kategori
                       </th>
@@ -209,7 +211,7 @@ export default function ProjectDailyReportDetailPage() {
                   </thead>
                   <tbody>
                     {detail.expenses.map((exp) => (
-                      <tr key={exp.id}>
+                      <tr key={exp.id} className="transition hover:bg-surface/70">
                         <td className="border-b border-line px-3 py-3">
                           <span className="rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-semibold">
                             {EXPENSE_CATEGORY_LABEL[exp.category]}
@@ -230,7 +232,7 @@ export default function ProjectDailyReportDetailPage() {
                 {detail.expenses.map((exp) => (
                   <li key={exp.id} className="grid gap-3 rounded-xl border border-line bg-surface/50 p-4">
                     <div className="flex items-start justify-between gap-3">
-                      <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-xs font-semibold text-ink">{EXPENSE_CATEGORY_LABEL[exp.category]}</span>
+                      <span className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-ink">{EXPENSE_CATEGORY_LABEL[exp.category]}</span>
                       <strong className="shrink-0 text-right text-sm text-ink tabular-nums">{idr(Number(exp.amount))}</strong>
                     </div>
                     <p className="border-t border-line pt-3 text-sm text-ink">{exp.description}</p>

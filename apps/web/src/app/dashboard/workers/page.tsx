@@ -10,9 +10,10 @@ import {
   type Worker,
 } from "@/features/operations/api";
 import { idr } from "@/lib/api";
+import { IconEdit, IconPlus } from "@/components/Icons";
 
 const field =
-  "rounded-[10px] border border-line bg-white px-3 py-2 text-sm font-normal focus:border-g3";
+  "rounded-[10px] border border-line bg-card px-3 py-2 text-sm font-normal text-ink shadow-xs transition focus:border-g3";
 
 function WorkersManagementContent() {
   const [workers, setWorkers] = useState<Worker[]>([]);
@@ -133,9 +134,10 @@ function WorkersManagementContent() {
             setModalError("");
             setShowAdd(true);
           }}
-          className="cursor-pointer rounded-[10px] bg-brand px-5 py-2.5 text-sm font-semibold text-action-ink hover:bg-brand-dark"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-[10px] bg-brand px-4 py-2.5 text-sm font-semibold text-action-ink shadow-xs transition hover:bg-brand-dark"
         >
-          + Tambah Pekerja
+          <IconPlus className="h-4 w-4" />
+          <span>Tambah Pekerja</span>
         </button>
       </header>
 
@@ -157,7 +159,7 @@ function WorkersManagementContent() {
         </div>
       )}
 
-      <section className="rounded-[14px] border border-line bg-white p-5">
+      <section className="rounded-[14px] border border-line bg-card p-5 shadow-xs">
         {loading ? (
           <p className="py-10 text-center text-sm text-mute">
             Memuat daftar pekerja...
@@ -171,7 +173,7 @@ function WorkersManagementContent() {
           <div className="hidden overflow-x-auto md:block">
             <table className="w-full border-collapse text-sm">
               <thead>
-                <tr className="text-left text-mute">
+                <tr className="bg-surface/80 text-left text-xs font-semibold uppercase tracking-wide text-mute">
                   <th className="border-b border-line px-3 py-3">Nama</th>
                   <th className="border-b border-line px-3 py-3">Telepon</th>
                   <th className="border-b border-line px-3 py-3">
@@ -188,7 +190,7 @@ function WorkersManagementContent() {
               </thead>
               <tbody>
                 {workers.map((w) => (
-                  <tr key={w.id} className="hover:bg-gsoft/40">
+                  <tr key={w.id} className="transition hover:bg-surface/70">
                     <td className="border-b border-line px-3 py-3.5 font-semibold text-ink">
                       {w.name}
                     </td>
@@ -203,21 +205,21 @@ function WorkersManagementContent() {
                     </td>
                     <td className="border-b border-line px-3 py-3.5">
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        className={`rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
                           w.isActive
-                            ? "bg-gsoft text-g1"
-                            : "bg-surface text-mute border border-line"
+                            ? "border-g1/25 bg-gsoft text-g1"
+                            : "border-line bg-surface text-mute"
                         }`}
                       >
                         {w.isActive ? "Aktif" : "Nonaktif"}
                       </span>
                     </td>
-                    <td className="border-b border-line px-3 py-3.5 text-right">
-                        <button type="button" onClick={() => { setModalError(""); setEditingWorker(w); }} className="mr-2 cursor-pointer rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface">Edit</button>
+                    <td className="border-b border-line px-3 py-3.5 text-right whitespace-nowrap">
+                        <button type="button" onClick={() => { setModalError(""); setEditingWorker(w); }} className="mr-2 inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface"><IconEdit className="h-3.5 w-3.5" /><span>Edit</span></button>
                       <button
                         type="button"
                         onClick={() => handleToggleActive(w)}
-                        className="cursor-pointer rounded-lg border border-line px-3 py-1.5 text-xs font-semibold text-ink hover:bg-surface"
+                        className="cursor-pointer rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-ink shadow-xs transition hover:bg-surface"
                       >
                         {w.isActive ? "Nonaktifkan" : "Aktifkan"}
                       </button>
@@ -232,7 +234,7 @@ function WorkersManagementContent() {
               <article key={worker.id} className="grid gap-3 rounded-xl border border-line bg-surface/50 p-4">
                 <div className="flex items-start justify-between gap-3">
                   <h2 className="font-display text-lg font-semibold text-ink">{worker.name}</h2>
-                  <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${worker.isActive ? "bg-gsoft text-g1" : "border border-line bg-surface text-mute"}`}>
+                  <span className={`shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${worker.isActive ? "border-g1/25 bg-gsoft text-g1" : "border-line bg-surface text-mute"}`}>
                     {worker.isActive ? "Aktif" : "Nonaktif"}
                   </span>
                 </div>
@@ -242,8 +244,8 @@ function WorkersManagementContent() {
                   <div><dt className="text-xs font-semibold text-mute">Upah harian default</dt><dd className="mt-0.5 font-medium tabular-nums">{idr(Number(worker.defaultDailyWage))}</dd></div>
                 </dl>
                 <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-                  <button type="button" onClick={() => { setModalError(""); setEditingWorker(worker); }} className="cursor-pointer rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink hover:bg-surface">Edit</button>
-                  <button type="button" onClick={() => handleToggleActive(worker)} className="cursor-pointer rounded-lg border border-line px-3 py-2 text-xs font-semibold text-ink hover:bg-surface">
+                  <button type="button" onClick={() => { setModalError(""); setEditingWorker(worker); }} className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-ink shadow-xs hover:bg-surface"><IconEdit className="h-3.5 w-3.5" /><span>Edit</span></button>
+                  <button type="button" onClick={() => handleToggleActive(worker)} className="cursor-pointer rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-ink shadow-xs hover:bg-surface">
                     {worker.isActive ? "Nonaktifkan" : "Aktifkan"}
                   </button>
                 </div>
@@ -262,7 +264,7 @@ function WorkersManagementContent() {
         >
           <form
             onSubmit={handleCreate}
-            className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg"
+            className="w-full max-w-md rounded-[14px] border border-line bg-card p-6 shadow-xl"
           >
             <h2 id="add-worker-title" className="font-display text-xl font-semibold">Tambah Pekerja</h2>
             <div className="mt-4 grid gap-3">
@@ -335,7 +337,7 @@ function WorkersManagementContent() {
           closeOnEscape={!busy}
           onClose={() => setEditingWorker(null)}
         >
-          <form onSubmit={handleSaveWorker} className="w-full max-w-md rounded-[14px] border border-line bg-white p-6 shadow-lg">
+          <form onSubmit={handleSaveWorker} className="w-full max-w-md rounded-[14px] border border-line bg-card p-6 shadow-xl">
             <h2 id="edit-worker-title" className="font-display text-xl font-semibold">Edit Pekerja</h2>
             <div className="mt-4 grid gap-3">
               <label className="grid gap-1 text-xs font-semibold">Nama Pekerja<input className={field} minLength={2} required value={editingWorker.name} onChange={(e) => setEditingWorker({ ...editingWorker, name: e.target.value })} /></label>

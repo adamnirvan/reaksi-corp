@@ -11,9 +11,9 @@ export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
 };
 
 export const PROJECT_STATUS_CLASSES: Record<ProjectStatus, string> = {
-  ACTIVE: "border-g3/30 bg-gsoft text-g1",
-  RETENTION: "border-brand/40 bg-osoft text-ink",
-  COMPLETED: "border-line bg-surface text-mute",
+  ACTIVE: "border border-g1/25 bg-gsoft text-g1",
+  RETENTION: "border border-brand/35 bg-osoft text-brand-dark dark:text-brand",
+  COMPLETED: "border border-line bg-surface text-mute",
 };
 
 export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus, string> = {
@@ -24,10 +24,11 @@ export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus, string> = {
 };
 
 export const ATTENDANCE_STATUS_CLASSES: Record<AttendanceStatus, string> = {
-  PRESENT: "bg-gsoft text-g1",
-  ABSENT: "border border-brand/40 bg-osoft text-ink",
-  SICK: "border border-brand/40 bg-osoft text-ink",
-  LEAVE: "bg-surface text-mute",
+  PRESENT: "border border-g1/25 bg-gsoft text-g1",
+  ABSENT:
+    "border border-red-200 bg-red-50 text-red-700 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-300",
+  SICK: "border border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/50 dark:text-amber-300",
+  LEAVE: "border border-line bg-surface text-mute",
 };
 
 export const EXPENSE_CATEGORY_LABEL: Record<ExpenseCategory, string> = {
