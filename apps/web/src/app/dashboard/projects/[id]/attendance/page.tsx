@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useProjectWorkspace } from "@/components/ProjectWorkspaceShell";
 import { Dialog } from "@/components/Dialog";
+import { confirmDailyAttendance } from "@/features/daily-reports/api";
 import {
   createDailyAttendance,
   getAttendances,
@@ -39,6 +40,7 @@ export default function ProjectAttendancePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
+  const [confirming, setConfirming] = useState(false);
 
   const [showModal, setShowModal] = useState(false);
   const [rows, setRows] = useState<AttendanceDraft[]>([]);
@@ -157,6 +159,20 @@ export default function ProjectAttendancePage() {
     }
   }
 
+  async function handleConfirmAttendance() {
+    if (confirming) return;
+    setConfirming(true);
+    setError("");
+    try {
+      await confirmDailyAttendance(project.id, date);
+      setSuccessMsg(`Presensi ${formatDateId(date)} berhasil dikonfirmasi${attendances.length === 0 ? " sebagai nihil" : ""}.`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Gagal mengonfirmasi presensi");
+    } finally {
+      setConfirming(false);
+    }
+  }
+
   return (
     <section className="rounded-[14px] border border-line bg-white p-5">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
@@ -189,6 +205,16 @@ export default function ProjectAttendancePage() {
           >
             Catat Presensi
           </button>
+          {project.status !== "COMPLETED" && (
+            <button
+              type="button"
+              onClick={handleConfirmAttendance}
+              disabled={loading || confirming}
+              className="cursor-pointer rounded-lg border border-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-surface disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {confirming ? "Mengonfirmasi..." : "Konfirmasi Presensi"}
+            </button>
+          )}
         </div>
       </div>
 
